@@ -21,15 +21,15 @@ export function drawSpectrum() {
     x: pad.left,
     y: pad.top,
     w: W - pad.left - pad.right,
-    h: H - pad.top - pad.bottom - devH - 24,
+    h: H - pad.top - pad.bottom - devH - 36,
   };
 
   const curves = [];
-  if (state.track) curves.push({ name: 'Pista', color: '#5ad1e6', dash: [], bands: state.track.analysis.bands });
-  if (state.targetBands) curves.push({ name: 'Objetivo', color: '#f0b35a', dash: [6, 4], bands: state.targetBands });
-  if (state.processed) curves.push({ name: 'Master', color: '#7ee08a', dash: [], bands: state.processed.analysis.bands });
+  if (state.track) curves.push({ name: 'Pista', color: '#b9c2d8', dash: [], bands: state.track.analysis.bands });
+  if (state.targetBands) curves.push({ name: 'Objetivo', color: '#e0bb8e', dash: [6, 4], bands: state.targetBands });
+  if (state.processed) curves.push({ name: 'Master', color: '#dfff9b', dash: [], bands: state.processed.analysis.bands });
 
-  g.font = '10px "Cascadia Mono", Consolas, monospace';
+  g.font = '10px "IBM Plex Mono", monospace';
   if (!curves.length) return;
 
   const values = curves.flatMap((c) => c.bands.map((b) => b.db)).filter((v) => Number.isFinite(v) && v > -60);
@@ -45,8 +45,8 @@ export function drawSpectrum() {
   const x = (f) => plot.x + (Math.log10(f / 20) / Math.log10(1000)) * plot.w;
   const y = (db) => plot.y + ((max - db) / (max - min)) * plot.h;
 
-  const freqTicks = [20, 31.5, 63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000, 20000];
-  g.strokeStyle = '#1c2530';
+  const freqTicks = [20, 63, 250, 1000, 4000, 20000];
+  g.strokeStyle = '#34372e';
   g.lineWidth = 1;
   g.textAlign = 'center';
   g.textBaseline = 'top';
@@ -56,7 +56,7 @@ export function drawSpectrum() {
     g.moveTo(px, plot.y);
     g.lineTo(px, plot.y + plot.h);
     g.stroke();
-    g.fillStyle = '#5d6b7c';
+    g.fillStyle = '#8d9083';
     g.fillText(fmtHz(f), px, plot.y + plot.h + 6);
   }
   g.textAlign = 'right';
@@ -65,12 +65,12 @@ export function drawSpectrum() {
   const start = Math.ceil(min / step) * step;
   for (let db = start; db <= max; db += step) {
     const py = y(db);
-    g.strokeStyle = '#1c2530';
+    g.strokeStyle = '#34372e';
     g.beginPath();
     g.moveTo(plot.x, py);
     g.lineTo(plot.x + plot.w, py);
     g.stroke();
-    g.fillStyle = '#5d6b7c';
+    g.fillStyle = '#8d9083';
     g.fillText(`${db > 0 ? '+' : ''}${db}`, plot.x - 7, py);
   }
 
@@ -94,14 +94,14 @@ export function drawSpectrum() {
   }
   g.restore();
 
-  const devTop = plot.y + plot.h + 22;
+  const devTop = plot.y + plot.h + 34;
   const devMid = devTop + devH / 2;
-  g.strokeStyle = '#26313d';
+  g.strokeStyle = '#34372e';
   g.beginPath();
   g.moveTo(plot.x, devMid);
   g.lineTo(plot.x + plot.w, devMid);
   g.stroke();
-  g.fillStyle = '#64748b';
+  g.fillStyle = '#8d9083';
   g.textAlign = 'left';
   g.textBaseline = 'bottom';
   g.fillText('Desviación frente al objetivo (dB)', plot.x, devTop - 4);
@@ -118,7 +118,7 @@ export function drawSpectrum() {
       if (Math.abs(value) < 0.05) return;
       const px = x(band.center);
       const h = Math.max(1, (Math.min(12, Math.abs(value)) / 12) * (devH / 2 - 4));
-      g.fillStyle = value > 0 ? 'rgba(255, 123, 114, 0.85)' : 'rgba(111, 182, 255, 0.85)';
+      g.fillStyle = value > 0 ? 'rgba(224, 187, 142, 0.85)' : 'rgba(185, 194, 216, 0.85)';
       g.fillRect(px - barW / 2, value > 0 ? devMid - h : devMid, barW, h);
     });
   }

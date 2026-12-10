@@ -8,156 +8,274 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header class="top">
-    <div class="brand">
-      <span class="mark" aria-hidden="true">EF</span>
-      <div>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="brand">
+        <span class="brand-emblem" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="23" height="23"><path d="M4 15V9m4 10V5m4 17V2m4 17V5m4 10V9" /></svg>
+        </span>
         <h1>Equilibrio Frecuencial</h1>
-        <p>Master automático de rap</p>
+      </div>
+      <div class="masthead-actions">
+        <span class="mode-pill"><span class="mode-dot" aria-hidden="true"></span> Modo local</span>
+        <button id="methodBtn" class="control" type="button" aria-controls="view-method" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="17" height="17" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v17H6a2 2 0 0 1 0-4h13M8 7h7m-7 4h5" /></svg>
+          <span>Método<span class="hide-sm"> y fuentes</span></span>
+        </button>
       </div>
     </div>
-    <button id="methodBtn" class="link-btn" type="button">Método y fuentes</button>
   </header>
 
   <main>
-    <section class="view active" id="view-home">
+    <section class="view" id="view-home">
+      <div class="hero-surface" id="intro">
+        <div class="hero-copy">
+          <p class="eyebrow accent"><span class="rule" aria-hidden="true"></span> Estudio de mastering <span class="dim">/</span> rap</p>
+          <h2 class="hero-title">El peso del <span class="hero-title-accent">sonido.</span></h2>
+          <p class="lead">Carga una o varias pistas: la app analiza el equilibrio, corrige contra el preset o tu referencia, separa el kick del 808 y devuelve el master con su medición. Todo ocurre en tu equipo.</p>
+        </div>
+        <div class="spectral-art" aria-hidden="true">
+          <svg viewBox="0 0 540 310" fill="none" class="spectral-svg" role="presentation">
+            <defs>
+              <linearGradient id="traceInk" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="530" y2="0">
+                <stop stop-color="#88a550" stop-opacity=".1" />
+                <stop offset=".27" stop-color="#b5d561" stop-opacity=".78" />
+                <stop offset=".55" stop-color="#e3ff9b" />
+                <stop offset=".79" stop-color="#accb59" stop-opacity=".74" />
+                <stop offset="1" stop-color="#93b94a" stop-opacity=".12" />
+              </linearGradient>
+              <radialGradient id="halo"><stop stop-color="#c2ef6a" stop-opacity=".13" /><stop offset="1" stop-color="#c2ef6a" stop-opacity="0" /></radialGradient>
+            </defs>
+            <ellipse class="spectral-halo" cx="274" cy="147" rx="254" ry="124" fill="url(#halo)" />
+            <g stroke="#aeb49b" stroke-opacity=".19" stroke-width=".75">
+              <path d="M24 48H516" /><path d="M24 82H516" /><path d="M24 116H516" /><path d="M24 150H516" /><path d="M24 184H516" /><path d="M24 218H516" /><path d="M24 252H516" />
+              <path d="M24 48V252" /><path d="M106 48V252" /><path d="M188 48V252" /><path d="M270 48V252" /><path d="M352 48V252" /><path d="M434 48V252" /><path d="M516 48V252" />
+              <circle cx="270" cy="150" r="88" /><circle class="spectral-orbit" cx="270" cy="150" r="114" stroke-dasharray="2 5" />
+            </g>
+            <g id="spectralTraces" class="spectral-traces"></g>
+            <g stroke="#dfff9b" stroke-opacity=".72">
+              <path d="M24 58V48h10m472 0h10v10M24 242v10h10m472 0h10v-10" />
+              <path d="M270 30v10m-5-5h10m-5 222v10m-5-5h10" />
+            </g>
+            <g fill="#c5ccb2" font-size="12" font-family="IBM Plex Mono, monospace">
+              <text x="24" y="291">20 Hz</text><text x="270" y="291" text-anchor="middle">CAMPO ESPECTRAL</text><text x="516" y="291" text-anchor="end">20 kHz</text>
+            </g>
+          </svg>
+        </div>
+        <button type="button" class="control ambience-toggle" id="ambienceBtn" aria-label="Animación ambiental" aria-pressed="true" title="Pausar animación ambiental">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="15" height="15" aria-hidden="true"><path id="ambienceIcon" d="M9 5v14m6-14v14" /></svg>
+        </button>
+      </div>
+
+      <ol class="steps" id="steps" aria-label="Progreso del mastering">
+        <li class="workflow-step" data-step="1" aria-current="step"><span class="step-index">01</span>Cargar audio</li>
+        <li class="workflow-step" data-step="2"><span class="step-index">02</span>Elegir carácter</li>
+        <li class="workflow-step" data-step="3"><span class="step-index">03</span>Revisar master</li>
+      </ol>
+
       <div class="stage" id="stage">
-        <div class="drop" id="trackDrop" role="button" tabindex="0" aria-label="Cargar pista">
-          <input type="file" id="trackFile" accept="audio/*,.wav,.aif,.aiff,.flac,.mp3,.ogg" multiple hidden>
-          <p class="eyebrow">Carga y elige</p>
-          <h2>Arrastra tus pistas</h2>
-          <p class="lead">Una o varias canciones: la app equilibra cada una y las deja al mismo nivel. Después eliges Grave, Clara o Brillo.</p>
-          <span class="btn primary">Elegir archivos</span>
-          <p class="tiny">WAV, AIFF, FLAC, MP3 u OGG · lote nivelado a un LUFS común · todo se procesa en tu equipo</p>
-        </div>
-
-        <div class="preset-step" id="presetStep" hidden>
-          <p class="eyebrow">Paso 2 de 2</p>
-          <h2>Elige el carácter</h2>
-          <p class="lead" id="presetLead">Los tres presets reservan el golpe del kick frente al bajo y buscan el nivel estable sin clipping.</p>
-          <div class="presets" role="group" aria-label="Carácter del master">
-            <button class="preset-card" type="button" data-preset="grave">
-              <span class="preset-name">Grave</span>
-              <span class="preset-desc">808 profundo y graves con peso.</span>
-              <span class="preset-tag">Kick con hueco · cuerpo abajo</span>
-            </button>
-            <button class="preset-card" type="button" data-preset="clara">
-              <span class="preset-name">Clara</span>
-              <span class="preset-desc">Voz y caja al frente; graves definidos.</span>
-              <span class="preset-tag">Kick con hueco · medios al frente</span>
-            </button>
-            <button class="preset-card" type="button" data-preset="brillo">
-              <span class="preset-name">Brillo</span>
-              <span class="preset-desc">Aire y presencia; arriba abierto.</span>
-              <span class="preset-tag">Kick con hueco · aire arriba</span>
-            </button>
+        <section class="instrument" aria-labelledby="uploadTitle">
+          <div class="instrument-head">
+            <h3 id="uploadTitle" class="instrument-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" aria-hidden="true"><path d="M9 18V5l11-2v13M9 18c0 1.1-1.3 2-3 2s-3-.9-3-2 1.3-2 3-2 3 .9 3 2Zm11-2c0 1.1-1.3 2-3 2s-3-.9-3-2 1.3-2 3-2 3 .9 3 2Z" /></svg>
+              Estudio
+            </h3>
+            <p class="instrument-sub">Masteriza una pista o varias en un mismo lote.</p>
           </div>
-          <p class="tiny" id="presetTrack"></p>
-          <button id="presetResetBtn" class="link-btn" type="button">Cambiar pista</button>
-        </div>
 
-        <div class="processing" id="processing" hidden>
-          <p class="eyebrow">Trabajando</p>
-          <h2 id="processTitle">Analizando…</h2>
-          <div class="progress" aria-hidden="true"><div id="progressBar"></div></div>
-          <p class="tiny" id="progressLabel">—</p>
-        </div>
+          <div class="drop" id="trackDrop" role="button" tabindex="0" aria-label="Cargar pista">
+            <input type="file" id="trackFile" accept="audio/*,.wav,.aif,.aiff,.flac,.mp3,.ogg" multiple hidden>
+            <span class="brand-emblem emblem-sm" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="19" height="19"><path d="M12 16V4m-5 5 5-5 5 5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" /></svg>
+            </span>
+            <p class="drop-title">Arrastra tus pistas aquí</p>
+            <p class="lead">Una o varias canciones: la app equilibra cada una y las deja al mismo nivel. Después eliges Grave, Clara o Brillo.</p>
+            <span class="control control-primary">Elegir archivos
+              <span class="control-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="17" height="17"><path d="M4 12h15m-6-6 6 6-6 6" /></svg></span>
+            </span>
+            <p class="tiny">WAV, AIFF, FLAC, MP3 u OGG · lote nivelado a un LUFS común · todo se procesa en tu equipo</p>
+          </div>
 
-        <div class="result" id="result" hidden>
-          <div class="result-head">
-            <div>
-              <p class="eyebrow">Master listo</p>
-              <h2 id="resultName">—</h2>
+          <div class="preset-step" id="presetStep" hidden>
+            <p class="eyebrow accent">Paso 2 de 3</p>
+            <h3 class="block-title">Elige el carácter</h3>
+            <p class="lead" id="presetLead">Los tres presets reservan el golpe del kick frente al bajo y buscan el nivel estable sin clipping.</p>
+            <div class="presets" role="group" aria-label="Carácter del master">
+              <button class="preset-card" type="button" data-preset="grave">
+                <span class="preset-name">Grave</span>
+                <span class="preset-desc">808 profundo y graves con peso.</span>
+                <span class="preset-tag">Kick con hueco · cuerpo abajo</span>
+              </button>
+              <button class="preset-card" type="button" data-preset="clara">
+                <span class="preset-name">Clara</span>
+                <span class="preset-desc">Voz y caja al frente; graves definidos.</span>
+                <span class="preset-tag">Kick con hueco · medios al frente</span>
+              </button>
+              <button class="preset-card" type="button" data-preset="brillo">
+                <span class="preset-name">Brillo</span>
+                <span class="preset-desc">Aire y presencia; arriba abierto.</span>
+                <span class="preset-tag">Kick con hueco · aire arriba</span>
+              </button>
             </div>
-            <button id="resetBtn" class="link-btn" type="button">Otra pista</button>
+            <p class="tiny" id="presetTrack"></p>
+            <button id="presetResetBtn" class="link-btn" type="button">Cambiar pista</button>
           </div>
 
-          <div class="preset-switch" role="group" aria-label="Carácter del master">
-            <span>Carácter</span>
-            <button type="button" data-preset="grave">Grave</button>
-            <button type="button" data-preset="clara">Clara</button>
-            <button type="button" data-preset="brillo">Brillo</button>
+          <div class="processing" id="processing" hidden>
+            <p class="eyebrow accent">Trabajando</p>
+            <h3 class="block-title" id="processTitle">Analizando…</h3>
+            <div class="progress" aria-hidden="true"><div id="progressBar"></div></div>
+            <p class="tiny" id="progressLabel">—</p>
           </div>
 
-          <div class="batch" id="batchPanel" hidden>
-            <div class="batch-head">
+          <div class="result" id="result" hidden>
+            <div class="result-head">
               <div>
-                <p class="eyebrow">Lote nivelado</p>
-                <h3 id="batchSummary">—</h3>
+                <p class="eyebrow accent">Master listo</p>
+                <h3 class="block-title" id="resultName">—</h3>
               </div>
-              <div class="batch-actions">
-                <button id="exportZip" class="btn primary" type="button" disabled>Descargar lote · WAV 24 bits (ZIP)</button>
-                <button id="exportBatchJson" class="link-btn" type="button" disabled>Informe del lote</button>
+              <button id="resetBtn" class="link-btn" type="button">Otra pista</button>
+            </div>
+
+            <div class="preset-switch" role="group" aria-label="Carácter del master">
+              <span>Carácter</span>
+              <button type="button" data-preset="grave">Grave</button>
+              <button type="button" data-preset="clara">Clara</button>
+              <button type="button" data-preset="brillo">Brillo</button>
+            </div>
+
+            <div class="batch" id="batchPanel" hidden>
+              <div class="batch-head">
+                <div>
+                  <p class="eyebrow accent">Lote nivelado</p>
+                  <h4 id="batchSummary">—</h4>
+                </div>
+                <div class="batch-actions">
+                  <button id="exportZip" class="control control-primary" type="button" disabled>Descargar lote · WAV 24 bits (ZIP)</button>
+                  <button id="exportBatchJson" class="link-btn" type="button" disabled>Informe del lote</button>
+                </div>
               </div>
+              <div class="batch-rows" id="batchRows" role="group" aria-label="Pistas del lote"></div>
+              <p class="tiny" id="batchNote"></p>
             </div>
-            <div class="batch-rows" id="batchRows" role="group" aria-label="Pistas del lote"></div>
-            <p class="tiny" id="batchNote"></p>
+
+            <div class="hero-metrics">
+              <div class="hero-main">
+                <span id="finalLufs">—</span><small>LUFS integrado</small>
+              </div>
+              <div>
+                <span id="finalTp">—</span><small>dBTP</small>
+              </div>
+              <div>
+                <span id="finalLra">—</span><small>LU de rango</small>
+              </div>
+              <div class="chip" id="targetChip"></div>
+            </div>
+
+            <div id="warnings" class="warnings"></div>
+
+            <div class="ab-row">
+              <button id="playProcessed" class="control control-primary" type="button" disabled>Escuchar master</button>
+              <button id="playOriginal" class="control" type="button" disabled>Escuchar original</button>
+              <button id="stopBtn" class="control ghost" type="button" disabled>Parar</button>
+              <p class="tiny" id="abNote">El A/B iguala el volumen para comparar el timbre, no el nivel.</p>
+            </div>
+
+            <div class="downloads">
+              <button id="export24" class="control control-primary wide" type="button" disabled>Descargar master · WAV 24 bits</button>
+              <button id="export16" class="control" type="button" disabled>WAV 16 bits</button>
+              <button id="exportJson" class="link-btn" type="button" disabled>Informe JSON</button>
+            </div>
+
+            <figure class="spectrum">
+              <figcaption>
+                <span>Tu pista</span>
+                <span class="ref">Objetivo tonal</span>
+                <span class="proc">Master</span>
+              </figcaption>
+              <canvas id="spectrum" aria-label="Curvas de equilibrio frecuencial por tercios de octava"></canvas>
+              <p class="tiny" id="spectrumCaption"></p>
+            </figure>
+
+            <details class="applied">
+              <summary>Qué se aplicó</summary>
+              <div id="appliedList" class="applied-list"></div>
+              <div id="checksList" class="checks"></div>
+              <div class="table-wrap">
+                <table class="detail"><tbody id="resultDetails"></tbody></table>
+              </div>
+              <p class="tiny">Medición propia: LUFS según ITU-R BS.1770-4, LRA según EBU Tech 3342 y true peak por sobremuestreo 4×. No sustituyen un medidor certificado.</p>
+            </details>
           </div>
+        </section>
 
-          <div class="hero-metrics">
-            <div class="hero-main">
-              <span id="finalLufs">—</span><small>LUFS integrado</small>
-            </div>
-            <div>
-              <span id="finalTp">—</span><small>dBTP</small>
-            </div>
-            <div>
-              <span id="finalLra">—</span><small>LU de rango</small>
-            </div>
-            <div class="chip" id="targetChip"></div>
+        <aside class="instrument" aria-labelledby="chainTitle">
+          <div class="instrument-head">
+            <h3 id="chainTitle" class="instrument-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="17" height="17" aria-hidden="true"><path d="M5 4v6m0 4v6m7-16v10m0 4v2m7-16v2m0 4v10M2 10h6m1 4h6m1-8h6" /></svg>
+              Cadena de mastering
+            </h3>
+            <p class="instrument-sub">Cinco pasos, como publica el método.</p>
           </div>
-
-          <div id="warnings" class="warnings"></div>
-
-          <div class="ab-row">
-            <button id="playProcessed" class="btn primary" type="button" disabled>Escuchar master</button>
-            <button id="playOriginal" class="btn" type="button" disabled>Escuchar original</button>
-            <button id="stopBtn" class="btn ghost" type="button" disabled>Parar</button>
-            <p class="tiny" id="abNote">El A/B iguala el volumen para comparar el timbre, no el nivel.</p>
+          <ol class="chain">
+            <li><span class="chain-index" aria-hidden="true">01</span><b>EQ</b><span>Residuos fuera de 20 Hz–20 kHz y corrección medida.</span></li>
+            <li><span class="chain-index" aria-hidden="true">02</span><b>Campo estéreo</b><span>Subgraves en mono con trabajo M/S.</span></li>
+            <li><span class="chain-index" aria-hidden="true">03</span><b>Dinámica</b><span>Glue 3:1 con 2–4 dB de reducción.</span></li>
+            <li><span class="chain-index" aria-hidden="true">04</span><b>Color</b><span>Saturación paralela, ligera.</span></li>
+            <li><span class="chain-index" aria-hidden="true">05</span><b>Limitador</b><span>True peak −1 dBTP y objetivo de LUFS.</span></li>
+          </ol>
+          <div class="measure-note">
+            <p class="tiny"><b>Qué se mide</b></p>
+            <p class="tiny">LUFS (BS.1770-4), LRA (EBU Tech 3342), true peak por sobremuestreo 4×, clipping, offset DC, correlación y graves en el side.</p>
           </div>
+        </aside>
+      </div>
 
-          <div class="downloads">
-            <button id="export24" class="btn primary wide" type="button" disabled>Descargar master · WAV 24 bits</button>
-            <button id="export16" class="btn" type="button" disabled>WAV 16 bits</button>
-            <button id="exportJson" class="link-btn" type="button" disabled>Informe JSON</button>
-          </div>
-
-          <figure class="spectrum">
-            <figcaption>
-              <span>Tu pista</span>
-              <span class="ref">Objetivo tonal</span>
-              <span class="proc">Master</span>
-            </figcaption>
-            <canvas id="spectrum" aria-label="Curvas de equilibrio frecuencial por tercios de octava"></canvas>
-            <p class="tiny" id="spectrumCaption"></p>
-          </figure>
-
-          <details class="applied">
-            <summary>Qué se aplicó</summary>
-            <div id="appliedList" class="applied-list"></div>
-            <div id="checksList" class="checks"></div>
-            <div class="table-wrap">
-              <table class="detail"><tbody id="resultDetails"></tbody></table>
-            </div>
-            <p class="tiny">Medición propia: LUFS según ITU-R BS.1770-4, LRA según EBU Tech 3342 y true peak por sobremuestreo 4×. No sustituyen un medidor certificado.</p>
-          </details>
+      <div class="toolbar instrument">
+        <div class="toolbar-left">
+          <button id="demoBtn" class="control" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="16" height="16" aria-hidden="true"><path d="m8 5 12 7-12 7V5Z" /></svg>
+            Probar con demo
+          </button>
+          <span class="toolbar-note">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="15" height="15" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3M6 10h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2Zm6 4v3" /></svg>
+            Procesamiento local
+          </span>
+        </div>
+        <div class="toolbar-right">
+          <span class="toolbar-note">¿Usar una pista como referencia tonal?</span>
+          <button id="refBtn" class="control" type="button">
+            Añadir referencia
+            <span class="control-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><path d="M4 12h15m-6-6 6 6-6 6" /></svg></span>
+          </button>
+          <input id="refFile" type="file" accept="audio/*,.wav,.aif,.aiff,.flac,.mp3,.ogg" hidden>
+          <span id="refInfo" class="tiny accent"></span>
+          <button id="clearRef" class="link-btn" type="button" hidden>Quitar referencia</button>
         </div>
       </div>
 
-      <div class="sub-actions">
-        <button id="demoBtn" class="link-btn" type="button">Probar con demo</button>
-        <button id="refBtn" class="link-btn" type="button">Usar una referencia propia</button>
-        <input id="refFile" type="file" accept="audio/*,.wav,.aif,.aiff,.flac,.mp3,.ogg" hidden>
-        <span id="refInfo" class="tiny"></span>
-        <button id="clearRef" class="link-btn" type="button" hidden>Quitar referencia</button>
-      </div>
       <div id="notice" class="notice" role="status" hidden></div>
+
+      <div class="features" id="features">
+        <div class="feature">
+          <span class="brand-emblem emblem-sm" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><path d="M5 4v6m0 4v6m7-16v10m0 4v2m7-16v2m0 4v10M2 10h6m1 4h6m1-8h6" /></svg></span>
+          <div><p class="feature-title">Corrección tonal</p><p class="tiny">Ecualización según tu preset o tu propia referencia.</p></div>
+        </div>
+        <div class="feature">
+          <span class="brand-emblem emblem-sm" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5m-18 5 9 5 9-5" /></svg></span>
+          <div><p class="feature-title">Lotes nivelados</p><p class="tiny">Un nivel común medido para todas tus pistas.</p></div>
+        </div>
+        <div class="feature">
+          <span class="brand-emblem emblem-sm" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><path d="M7 10V7a5 5 0 0 1 10 0v3M6 10h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2Zm6 4v3" /></svg></span>
+          <div><p class="feature-title">Privacidad por diseño</p><p class="tiny">Tu audio no sale del navegador ni sube a internet.</p></div>
+        </div>
+      </div>
     </section>
 
     <section class="view" id="view-method" hidden>
-      <article class="method">
+      <article class="method instrument">
         <div class="method-head">
-          <h2>Método y fuentes</h2>
+          <h2 class="block-title">Método y fuentes</h2>
           <button id="backBtn" class="link-btn" type="button">Volver</button>
         </div>
 
@@ -212,7 +330,7 @@
         <p>Prueba de la app con tres demos de 8, 7 y 9 s (partida −20,4, −19,1 y −19,9 LUFS, preset Grave): objetivo común −11,0 LUFS, medido <strong>−11,2 LUFS en las tres</strong> con dispersión <strong>0,02 LU</strong>, true peak −1,5 / −1,4 / −1,4 dBTP, limitador 5,6 dB en las tres, 0 muestras al techo y kick/808 a 2,5 dB. FFmpeg <code>ebur128</code> sobre los WAV del ZIP dio −11,1 LUFS en las tres y picos −1,5 / −1,4 / −1,4 dBFS. El ZIP incluye los WAV 24 bits y <code>lote-informe.json</code>; esta política de lote es de esta app, no una regla publicada del método.</p>
 
         <h3>Kick y 808 sin taparse</h3>
-        <p>Cuando el kick golpea, la app aparta temporalmente el sub del 808 para que el ataque no se enmascare: detecta golpes en la banda de 60–130 Hz con envolventes rápida (2/60 ms) y lenta (25/450 ms), muestrea cada 2 ms y dispara con umbral relativo p90 y un refractario de 140 ms (retención + medio release) para no re-disparar dentro del mismo golpe. Sobre cada golpe aplica un corte fijo de campana a 45 Hz, Q 2, mezclado en seco/húmedo con 10 ms de antelación, 1,5 ms de ataque, 50 ms de retención y 90 ms de liberación. La profundidad es 2,5 dB en Grave, 3,5 dB en Clara y 3 dB en Brillo.</p>
+        <p>Cuando el kick golpea, la app aparta temporalmente el sub del 808 para que el ataque no se enmascare: detecta golpes en la banda de 60–130 Hz con envolventes rápida (2/60 ms) y lenta (25/450 ms), muestrea cada 2 ms y dispara con umbral relativo p90 y un refractario de 140 ms (retención + medio release). Sobre cada golpe aplica un corte fijo de campana a 45 Hz, Q 2, mezclado en seco/húmedo con 10 ms de antelación, 1,5 ms de ataque, 50 ms de retención y 90 ms de liberación. La profundidad es 2,5 dB en Grave, 3,5 dB en Clara y 3 dB en Brillo.</p>
         <p>No se resta la banda del kick por filtrado: esa resta puede cancelar fase y subir el nivel del sub. El filtro es fijo y solo cambia la mezcla, así que no hay coeficientes variables ni cremallera en el ataque. El cuerpo del kick queda prácticamente intacto y el hueco se abre en el sub.</p>
         <p>Objetivo de volumen: <strong>−9,5 LUFS</strong> con true peak a −1 dBTP. Si el material no permite ese volumen sin más de 6 dB de reducción del limitador, la app prueba objetivos en pasos de 0,5 dB y entrega el master más fuerte que se mantiene bajo ese límite, reportando el LUFS realmente medido. En la industria, el hip-hop suele masterizarse entre −10 y −8 LUFS; ese dato es contexto de industria, no un valor del método.</p>
         <p class="source-line">Contexto de loudness: <a href="https://mixmasterpro.io/articles/lufsexplained" target="_blank" rel="noreferrer">LUFS explicado (2025)</a> y <a href="https://www.roexaudio.com/blog/what-lufs-should-i-master-at" target="_blank" rel="noreferrer">objetivos por género</a>.</p>
@@ -271,8 +389,8 @@
     </section>
   </main>
 
-  <footer>
-    Implementación independiente · no afiliada a El Rincón del Mastering · método de Paco Rincón y Edy Williams
+  <footer class="masthead footer">
+    Implementación independiente y no oficial · Método de Paco Rincón y Edy Williams
   </footer>
 
   <script type="module" src="js/app.js"></script>

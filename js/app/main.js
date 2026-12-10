@@ -6,6 +6,8 @@ import { play, stopPlayback } from './playback.js';
 import { exportWav } from './files.js';
 import { exportBatchJson, exportBatchZip, exportReport } from './report.js';
 import { showPresetStep } from './ui.js';
+import { drawSpectrum } from './spectrum.js';
+import { initHero } from './hero.js';
 
 function setupDrop() {
   const drop = $('trackDrop');
@@ -40,6 +42,7 @@ function setupDrop() {
 }
 
 function bind() {
+  initHero();
   setupDrop();
   $('demoBtn').addEventListener('click', loadDemo);
   $('resetBtn').addEventListener('click', resetApp);

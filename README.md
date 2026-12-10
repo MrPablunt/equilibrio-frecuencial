@@ -18,6 +18,10 @@ Flujo de uso: **arrastrar o elegir una o varias pistas** (WAV, AIFF, FLAC, MP3, 
 
 Todo el audio se procesa en el equipo. Nada se sube a internet. Sin dependencias npm ni compilación.
 
+## Interfaz
+
+Rediseño en clave oliva y lima sobre fondo casi negro (`#10110f`), con superficies de instrumento, barra de progreso de tres pasos, hero con trazado espectral animado y botón de ambiente para pausarlo. La tipografía va servida **en local** para que la app funcione sin internet: Manrope y Space Grotesk (SIL OFL) más IBM Plex Mono para datos y etiquetas; sus licencias están en `fonts/`. El diseño original usaba Lemon Milk, que es donationware y exige donación para uso comercial, así que se sustituyó por Space Grotesk. El flujo, las mediciones y el motor no cambian con el rediseño.
+
 ## Tres presets
 
 El método publica la idea de comparar con referencias del género, pero no publica sus curvas objetivo. Para que cargar una pista y elegir baste, esta app declara tres **presets propios** (no atribuidos al método). Las bandas se miden relativas a la potencia total y cada curva normaliza su potencia a 1.
@@ -115,8 +119,10 @@ Cada archivo tiene una responsabilidad única y depende solo de las capas inferi
 | `js/app/files.js` | Descarga de blobs y exportación WAV. |
 | `js/app/report.js` | Informes JSON y ZIP del lote. |
 | `js/app/main.js` | Enlace de eventos y arranque. |
+| `js/app/hero.js` | Hero decorativo: trazado espectral generado en el navegador y control de ambiente. |
 | `js/zip.js` | Escritor ZIP sin compresión y sin dependencias (CRC32, cabeceras locales y centrales, EOCD) para el lote. |
-| `index.html`, `styles.css` | Interfaz mínima en español: carga, elección de preset, progreso, resultado con lista del lote y vista Método. |
+| `fonts/` | Manrope, Space Grotesk e IBM Plex Mono en woff2 con sus licencias OFL; se sirven en local. |
+| `index.html`, `styles.css` | Interfaz en español: hero, pasos, carga, elección de preset, progreso, resultado con lista del lote y vista Método. |
 | `server.mjs` | Servidor estático local en el puerto 8787 con guarda de traversal. |
 | `tests/dsp.test.mjs`, `tests/zip.test.mjs` | Verificación numérica, de flujo completo, nivel común y ZIP. |
 

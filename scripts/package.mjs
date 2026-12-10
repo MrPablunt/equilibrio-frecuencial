@@ -29,6 +29,7 @@ const names = [
   'LEEME-COMPRADOR.txt',
   ...await walk('js'),
   ...await walk('tests'),
+  ...await walk('fonts'),
 ];
 
 const files = [];

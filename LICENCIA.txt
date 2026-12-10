@@ -30,3 +30,9 @@ verificar cada master antes de publicarlo.
 5. Titularidad.
 El código de esta implementación pertenece a Mr. Pablunt. Las referencias
 técnicas y los nombres de terceros pertenecen a sus respectivos titulares.
+
+6. Tipografías de terceros.
+La carpeta fonts/ incluye Manrope, Space Grotesk e IBM Plex Mono bajo la
+licencia SIL Open Font License 1.1, incluida junto a cada archivo. El
+comprador puede usarlas, incrustarlas y venderlas; no puede usar los nombres
+"Manrope", "Space Grotesk" ni "IBM Plex Mono" como marca propia.

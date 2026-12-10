@@ -31,6 +31,22 @@ export function showOnly(which) {
   $('presetStep').hidden = which !== 'preset';
   $('processing').hidden = which !== 'busy';
   $('result').hidden = which !== 'result';
+  updateSteps(which === 'drop' ? 1 : which === 'result' ? 3 : 2);
+}
+
+function updateSteps(current) {
+  const steps = document.querySelectorAll('#steps .workflow-step');
+  steps.forEach((step) => {
+    const index = Number(step.dataset.step);
+    if (index === current) {
+      step.setAttribute('aria-current', 'step');
+      step.removeAttribute('data-complete');
+    } else {
+      step.removeAttribute('aria-current');
+      if (index < current) step.setAttribute('data-complete', 'true');
+      else step.removeAttribute('data-complete');
+    }
+  });
 }
 
 export function updatePresetButtons() {
