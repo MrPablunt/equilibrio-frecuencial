@@ -23,7 +23,7 @@ jobs:
       - name: Preparar sitio estatico
         run: |
           mkdir -p _site
-          cp index.html styles.css _site/
+          cp index.html styles.css favicon.svg _site/
           cp -r js fonts _site/
           cp LICENCIA.txt LEEME-COMPRADOR.txt _site/
       - uses: actions/upload-pages-artifact@v3

@@ -21,6 +21,7 @@ async function walk(dir) {
 const names = [
   'index.html',
   'styles.css',
+  'favicon.svg',
   'server.mjs',
   'iniciar.cmd',
   'package.json',
