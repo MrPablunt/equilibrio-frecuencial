@@ -1,0 +1,131 @@
+# Equilibrio Frecuencial
+
+Master automático de rap en una sola pantalla. Arrastras una pista o varias, eliges **Grave**, **Clara** o **Brillo**, y la app analiza el equilibrio por tercios de octava, corrige contra el preset, separa el kick del 808, aplica la cadena de mastering y devuelve los masters con A/B y descarga. En un lote, además, todas las canciones quedan al mismo nivel medido. No hay controles que ajustar.
+
+Implementa el flujo publicado por **Paco Rincón y Edy Williams** (Top Mastering / El Rincón del Mastering): mezcla y master como un solo proceso, analizador de espectro como herramienta central, referencia del género como plano sonoro y cadena EQ → estéreo/M-S → glue → saturación → limitador.
+
+Implementación **independiente y no oficial**. No reproduce material de pago, curvas propietarias ni la Tabla de Ecualización del curso. Los conceptos y reglas usados están enlazados en la vista **Método** de la app.
+
+## Ejecutar
+
+```
+npm start
+```
+
+o doble clic en `iniciar.cmd`. Abrir <http://localhost:8787>.
+
+Flujo de uso: **arrastrar o elegir una o varias pistas** (WAV, AIFF, FLAC, MP3, OGG) → **elegir preset** → la app analiza, equilibra, comprime, satura y limita sola, y nivela el lote → **Escuchar master / Escuchar original** por pista (A/B igualado en volumen) → descargar **WAV 24 bits**, WAV 16 bits, **informe JSON**, o el **lote completo en ZIP** con un informe. Opcional: **Probar con demo** o cargar **una referencia propia** del género; si hay referencia, su espectro sustituye al preset y puedes cambiar de preset sin perderla.
+
+Todo el audio se procesa en el equipo. Nada se sube a internet. Sin dependencias npm ni compilación.
+
+## Tres presets
+
+El método publica la idea de comparar con referencias del género, pero no publica sus curvas objetivo. Para que cargar una pista y elegir baste, esta app declara tres **presets propios** (no atribuidos al método). Las bandas se miden relativas a la potencia total y cada curva normaliza su potencia a 1.
+
+| Preset | Carácter | Inclinación propia | Curva objetivo (40 Hz · 80 Hz · 3 kHz · 12,5 kHz) | Corte kick/808 |
+| --- | --- | --- | --- | --- |
+| Grave | 808 profundo y graves con peso; el kick conserva su hueco. | +1,2 dB shelf 80 Hz · −0,6 dB shelf 10 kHz | −12,8 · −6,6 · −23,1 · −29,8 dB | 2,5 dB |
+| Clara | Voz y caja al frente; graves contenidos y definidos. | −0,6 dB shelf 80 Hz · +1,0 dB campana 3 kHz | −14,4 · −6,8 · −19,4 · −27,7 dB | 3,5 dB |
+| Brillo | Aire y presencia; arriba abierto sin perder cuerpo. | −0,6 dB shelf 80 Hz · +1,6 dB shelf 10 kHz | −14,1 · −6,8 · −19,9 · −25,9 dB | 3,0 dB |
+
+La base rap es común: graves dominantes, medios controlados y aire abierto. La corrección solo cubre el desvío medido, con cinco etapas acotadas:
+
+| Etapa | Filtro | Ventana de análisis | Tope |
+| --- | --- | --- | --- |
+| Sub | Shelf 50 Hz, Q 1 | 25–60 Hz | ±4,5 dB |
+| Kick | Campana 90 Hz, Q 1,1 | 60–140 Hz | ±2,5 dB |
+| Barro | Campana 300 Hz, Q 0,9 | 180–500 Hz | ±3,5 dB |
+| Presencia | Campana 3 kHz, Q 0,8 | 1,8–5 kHz | ±3 dB |
+| Aire | Shelf 10 kHz, Q 1 | 7–16 kHz | ±3,5 dB |
+
+Objetivo de volumen: **−9,5 LUFS** con techo de true peak en **−1 dBTP**. Si el material exige más de **6 dB de reducción del limitador**, la app prueba objetivos en pasos de 0,5 dB y entrega el master más fuerte que se mantiene bajo ese límite, reportando el LUFS realmente medido. Las tres curvas son presets declarados de esta implementación; no son curvas publicadas del curso.
+
+## Lote nivelado
+
+Con varias pistas, cada una conserva su propio análisis, EQ, corte kick/808 y glue; no se promedia el procesado ni se copia de una canción a otra. Solo comparten el nivel final. La app busca, para cada pista, el objetivo más alto que alcanza sin superar **6 dB de reducción del limitador** (partiendo de −9,5 LUFS y bajando en pasos de 0,5 dB). El objetivo del lote es el mínimo de esos objetivos estables. Después mide y, si la dispersión supera **0,2 LU**, baja el objetivo en pasos de 0,1 LU hasta igualar o dejar de mejorar; si una pista no puede alcanzar el objetivo exacto, se reporta la dispersión real en vez de esconderla. La interfaz y el informe muestran **objetivo** y **medido** por separado.
+
+Prueba de lote de la app (tres demos sintéticas de 8, 7 y 9 s, preset Grave; niveles de partida −20,4, −19,1 y −19,9 LUFS): objetivo común **−11,0 LUFS**, medido **−11,2 LUFS** en las tres con dispersión **0,02 LU**, true peak **−1,5 / −1,4 / −1,4 dBTP**, reducción del limitador **5,6 dB** en las tres, 0 muestras al techo y kick/808 a 2,5 dB. Cruce externo con FFmpeg `ebur128` sobre los WAV 24 bits del ZIP: **−11,1 LUFS** en las tres y picos **−1,5 / −1,4 / −1,4 dBFS**.
+
+El ZIP se arma en el navegador sin dependencias: WAV 24 bits numerados en el orden de carga más `lote-informe.json` con el objetivo, el medido, la dispersión, la EQ, el kick y el limitador de cada pista.
+
+## Separación kick / 808
+
+Cuando el kick golpea, la app aparta temporalmente el sub del 808 para que el ataque no se enmascare. Un detector de banda 60–130 Hz usa envolventes rápida (2/60 ms) y lenta (25/450 ms), muestrea cada 2 ms y dispara con umbral relativo p90 y un refractario de 140 ms (retención + medio release) para no re-disparar dentro del mismo golpe. Sobre cada golpe aplica un corte fijo de campana a **45 Hz, Q 2**, mezclado en seco/húmedo con **10 ms de antelación, 1,5 ms de ataque, 50 ms de retención y 90 ms de liberación**.
+
+No se resta la banda del kick por filtrado: esa resta puede cancelar fase y subir el nivel del sub. El filtro es fijo y solo cambia la mezcla, así que no hay coeficientes variables ni cremallera en el ataque. El cuerpo del kick (60–130 Hz) queda prácticamente intacto; el hueco se abre en el sub.
+
+## Cadena aplicada
+
+HPF 20 Hz y LPF 20 kHz (Butterworth 4.º orden) → EQ de cinco etapas de corrección + inclinación de carácter del preset → graves a mono por M/S con HPF de 4.º orden en el side, crossover 120 Hz → separación kick/808 → glue 3:1, ataque 30 ms, release 120 ms, umbral automático sobre la señal ya ecualizada y filtrada, buscando ~2,5 dB de reducción → saturación tanh paralela al 10 % → limitador con lookahead 5 ms, release 80 ms, techo de muestra −1 dBTP y margen de 0,4 dB para no superar el techo en medidores externos.
+
+La corrección se calcula en dominio de energía: al aplicar un EQ cambia la potencia total y las bandas se expresan relativas al total, así que la predicción renormaliza tras el filtro. Ese valor coincide con la medición posterior.
+
+## Verificación medida
+
+Demo sintética determinista incluida (12 s, 140 BPM, 808, kick, clap, hats, pad y capa vocal; graves realzados a propósito):
+
+| Punto | Medición |
+| --- | --- |
+| Pista de partida | −19,90 LUFS · −6,00 dBTP · crest 13,9 dB |
+| Desviación inicial frente al preset | 3,95 / 5,77 / 6,04 dB RMS (Grave / Clara / Brillo) |
+
+Cada preset produce un master distinto, con el kick separado y sin clipping:
+
+| Preset | Corrección medida (sub · kick · barro · presencia · aire) | Glue | Kick/808 | Objetivo → aplicado | True peak · LRA | Reducción máx. | Desviación final |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Grave | −2,2 · +2,5 · −1,0 · +3,0 · +3,5 dB | −17,4 dBFS · 3,0 dB · 35 % | 2,5 dB · 30 % · 14 disparos | −9,5 → **−11,4 LUFS** | −1,40 dBTP · 0,36 LU | 5,8 dB | 2,43 dB RMS |
+| Clara | −3,9 · +2,5 · +0,4 · +3,0 · +3,5 dB | −19,4 dBFS · 3,2 dB · 40 % | 3,5 dB · 34 % · 14 disparos | −9,5 → **−11,3 LUFS** | −1,40 dBTP · 0,29 LU | 5,3 dB | 3,33 dB RMS |
+| Brillo | −3,6 · +2,5 · +0,2 · +3,0 · +3,5 dB | −19,2 dBFS · 3,2 dB · 39 % | 3,0 dB · 32 % · 14 disparos | −9,5 → **−11,5 LUFS** | −1,40 dBTP · 0,28 LU | 5,8 dB | 3,52 dB RMS |
+
+Los tres masters quedan con **0 muestras al techo**. La demo tiene crest 13,9 dB; llegar a −9,5 LUFS exigía más de 6 dB de reducción del limitador, así que la app bajó por pasos hasta −11 LUFS. Grave y Clara entregan −11,4 y −11,3 LUFS; Brillo −11,5 porque su guardián de true peak recorta unos 0,5 dB para no superar −1,4 dBTP. La app muestra solicitado y aplicado por separado en vez de aplastar la dinámica.
+
+Cruce externo con FFmpeg `ebur128=peak=true` sobre los WAV 24 bits exportados: **Grave −11,3 LUFS · −1,4 dBTP**, **Clara −11,3 · −1,1** y **Brillo −11,5 · −1,0**. El LUFS coincide con el medidor propio dentro de 0,1 LU; el true peak externo queda entre 0,0 y 0,4 dB por encima del estimador de 4× y nunca supera el techo de −1 dBTP, que es justo el margen de 0,4 dB que aplica la app.
+
+## Pruebas
+
+```
+npm test
+```
+
+**24/24 en verde**, ~11 s, con `node:test`. Incluyen FFT contra DFT directa, LUFS y true peak contra FFmpeg `ebur128`, WAV 24 bits ida y vuelta, corrección por referencia, glue, limitador, subgraves M/S, tres presets normalizados y distintos, corrección de perfil medida con cinco etapas, separación kick/808 con kick intacto, flujo rap automático completo con verificación externa del WAV exportado, nivel común de varias pistas, objetivo común que baja cuando una pista no aguanta el nivel y ZIP de lote válido (firmas, CRC, nombres y contenido). Si FFmpeg no está en la ruta esperada, las pruebas que lo usan se omiten y el resto corre igual.
+
+## Estructura
+
+Cada archivo tiene una responsabilidad única y depende solo de las capas inferiores: estado → formato → UI/espectro → reproducción → procesamiento → medios/archivos → informes → arranque. El motor DSP no conoce el DOM; la interfaz no conoce la cadena de audio.
+
+| Archivo | Rol |
+| --- | --- |
+| `js/dsp.js` | Fachada que reexporta el motor DSP puro. |
+| `js/dsp/core.js` | Constantes, biquads RBJ, Butterworth, FFT radix-2, ventana Hann y utilidades numéricas. |
+| `js/dsp/spectrum.js` | Welch, tercios de octava, desviación por zonas y corrección espectral. |
+| `js/dsp/presets.js` | Tres presets normalizados, carácter, curvas objetivo y corrección de perfil en dominio de energía. |
+| `js/dsp/loudness.js` | LUFS BS.1770-4, LRA EBU Tech 3342, true peak 4×, picos, DC, correlación y clipping. |
+| `js/dsp/dynamics.js` | Mono M/S de graves, separación kick/808, glue, saturación y limitador con lookahead. |
+| `js/dsp/master.js` | Cadena maestra, objetivo adaptativo, nivel común del lote y análisis final. |
+| `js/dsp/wav.js` | Lectura y escritura WAV PCM 16/24/32f. |
+| `js/dsp/demo.js` | Demos sintéticas deterministas. |
+| `js/app.js` | Punto de entrada; delega el arranque en `js/app/main.js`. |
+| `js/app/state.js` | Estado único de la sesión y parámetros declarados de la cadena. |
+| `js/app/format.js` | Utilidades de formato numérico, nombres y DOM. |
+| `js/app/ui.js` | Paneles, progreso, avisos, resultado, lote y detalle aplicado. |
+| `js/app/spectrum.js` | Dibujo de las curvas y la desviación frente al objetivo. |
+| `js/app/playback.js` | Contexto Web Audio, A/B compensado en volumen y parada. |
+| `js/app/processing.js` | Análisis, plan, cadena, objetivo adaptativo y nivel común. |
+| `js/app/media.js` | Carga, decodificación, referencia, demo y reinicio. |
+| `js/app/files.js` | Descarga de blobs y exportación WAV. |
+| `js/app/report.js` | Informes JSON y ZIP del lote. |
+| `js/app/main.js` | Enlace de eventos y arranque. |
+| `js/zip.js` | Escritor ZIP sin compresión y sin dependencias (CRC32, cabeceras locales y centrales, EOCD) para el lote. |
+| `index.html`, `styles.css` | Interfaz mínima en español: carga, elección de preset, progreso, resultado con lista del lote y vista Método. |
+| `server.mjs` | Servidor estático local en el puerto 8787 con guarda de traversal. |
+| `tests/dsp.test.mjs`, `tests/zip.test.mjs` | Verificación numérica, de flujo completo, nivel común y ZIP. |
+
+## Alcance
+
+Incluido: análisis automático por tercios de octava, tres presets declarados o referencia propia, EQ de cinco etapas con topes más inclinación de carácter, separación dinámica kick/808, HPF/LPF, subgraves a mono, glue 3:1 con 2–4 dB, saturación, limitador con true peak, objetivo de LUFS adaptativo, lotes de varias pistas nivelados a un LUFS común, A/B por pista, WAV 24/16 bits, informe JSON y ZIP del lote con informe.
+
+No incluido y declarado como tal en la app: Tabla de Ecualización, Curvas Clásicas, gráfico psicoacústico del curso, compresión multibanda, curvas objetivo exactas por género y controles manuales de cadena. Grave, Clara y Brillo son presets de esta implementación; la referencia propia define el objetivo real cuando se carga. La nivelación de lote es una política de esta app, no una regla publicada del método.
+
+## Autoría
+
+El método y su nombre se atribuyen a **Paco Rincón y Edy Williams**, creadores de El Rincón del Mastering y profesores de Top Mastering. Esta app es una implementación independiente, no oficial y sin afiliación.

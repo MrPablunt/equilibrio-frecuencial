@@ -1,0 +1,46 @@
+EQUILIBRIO FRECUENCIAL 1.0.0
+Master automático de rap
+
+QUÉ ES
+Cargas una o varias canciones, eliges Grave, Clara o Brillo, y la app analiza
+el equilibrio por tercios de octava, corrige, separa el kick del 808, aplica
+la cadena de mastering y entrega los masters con A/B y descarga. Con varias
+pistas, todas quedan al mismo nivel medido.
+
+REQUISITOS
+- Windows, macOS o Linux con Node.js 20 o superior.
+- Chrome, Edge o Firefox actualizado.
+- El audio se procesa en tu equipo. No se sube a internet.
+
+CÓMO ABRIRLA
+Windows:
+1. Descomprime el ZIP en una carpeta.
+2. Doble clic en iniciar.cmd.
+3. Se abre http://localhost:8787 en el navegador.
+
+macOS / Linux:
+1. Descomprime el ZIP.
+2. Abre una terminal en la carpeta.
+3. Ejecuta: npm start
+4. Abre http://localhost:8787
+
+USO
+1. Arrastra una o varias pistas al panel, o pulsa "Elegir archivos".
+2. Elige Grave, Clara o Brillo.
+3. Escucha el A/B y descarga WAV 24 bits, WAV 16 bits o el informe JSON.
+4. Con varias pistas, descarga el lote completo en ZIP con su informe.
+
+FORMATOS
+WAV, AIFF, FLAC, MP3 u OGG compatibles con el navegador.
+
+REFERENCIA PROPIA
+"Usar una referencia propia" carga una canción del género que define el
+objetivo tonal. No es la pista que quieres masterizar.
+
+LICENCIA
+Uso comercial por el comprador. Prohibida la reventa o redistribución del
+código. Lee LICENCIA.txt.
+
+NOTA
+Implementación independiente y no oficial del método publicado por Paco
+Rincón y Edy Williams. No reproduce material de pago ni curvas propietarias.

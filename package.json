@@ -1,0 +1,15 @@
+{
+  "name": "equilibrio-frecuencial",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Analizador y cadena de mastering basada en el Metodo del Equilibrio Frecuencial publicado por El Rincon del Mastering",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test tests/",
+    "package": "node scripts/package.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

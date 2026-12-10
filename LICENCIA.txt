@@ -1,0 +1,32 @@
+EQUILIBRIO FRECUENCIAL 1.0.0
+Copyright (c) 2026 Mr. Pablunt. Todos los derechos reservados.
+
+LICENCIA DE USO COMERCIAL
+
+1. Concesión.
+El comprador recibe una licencia no exclusiva para usar esta aplicación y su
+código fuente para masterizar sus propias canciones y las de sus clientes, y
+para modificarla para uso propio.
+
+2. Restricciones.
+No se permite revender, redistribuir, publicar ni entregar el código fuente,
+total o parcial, como producto propio o gratuito, ni empaquetarlo dentro de
+otro producto que se comercialice. Tampoco se permite sublicenciar la
+aplicación a terceros.
+
+3. Marca y método.
+Esta licencia no concede derecho alguno sobre el nombre o la marca
+"Equilibrio Frecuencial", ni sobre el nombre del método atribuido a Paco
+Rincón y Edy Williams. La aplicación es una implementación independiente y no
+oficial; no reproduce material de pago, curvas propietarias ni la Tabla de
+Ecualización del curso.
+
+4. Entrega y garantía.
+El software se entrega "tal cual", sin garantía expresa ni implícita de
+resultados subjetivos, compatibilidad o idoneidad para un fin concreto. El
+comprador es responsable de conservar copias de sus archivos originales y de
+verificar cada master antes de publicarlo.
+
+5. Titularidad.
+El código de esta implementación pertenece a Mr. Pablunt. Las referencias
+técnicas y los nombres de terceros pertenecen a sus respectivos titulares.
