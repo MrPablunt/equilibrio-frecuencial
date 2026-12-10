@@ -38,5 +38,5 @@ createServer(async (req, res) => {
     res.end('Not found');
   }
 }).listen(port, () => {
-  console.log(`Equilibrio Frecuencial: http://localhost:${port}`);
+  console.log(`TBT Mastering Bot: http://localhost:${port}`);
 });

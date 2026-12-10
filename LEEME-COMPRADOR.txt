@@ -1,9 +1,9 @@
-EQUILIBRIO FRECUENCIAL 1.0.0
+TBT MASTERING BOT 1.0.0
 Master automático de rap
 
 QUÉ ES
 Cargas una o varias canciones, eliges Grave, Clara o Brillo, y la app analiza
-el equilibrio por tercios de octava, corrige, separa el kick del 808, aplica
+el balance por tercios de octava, corrige, separa el kick del 808, aplica
 la cadena de mastering y entrega los masters con A/B y descarga. Con varias
 pistas, todas quedan al mismo nivel medido.
 
@@ -48,5 +48,5 @@ Uso comercial por el comprador. Prohibida la reventa o redistribución del
 código. Lee LICENCIA.txt.
 
 NOTA
-Implementación independiente y no oficial del método publicado por Paco
-Rincón y Edy Williams. No reproduce material de pago ni curvas propietarias.
+Implementación propia con motor DSP propio. No reproduce material de pago ni
+curvas propietarias de terceros.

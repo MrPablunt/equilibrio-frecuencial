@@ -88,11 +88,13 @@ function bind() {
   $('methodBtn').addEventListener('click', () => {
     $('view-home').hidden = true;
     $('view-method').hidden = false;
+    $('methodBtn').setAttribute('aria-expanded', 'true');
     window.scrollTo(0, 0);
   });
   $('backBtn').addEventListener('click', () => {
     $('view-method').hidden = true;
     $('view-home').hidden = false;
+    $('methodBtn').setAttribute('aria-expanded', 'false');
     window.scrollTo(0, 0);
   });
 

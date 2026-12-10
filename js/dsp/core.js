@@ -1,5 +1,5 @@
 // Primitivas de senal: constantes, biquads RBJ, FFT y utilidades numericas.
-// Motor DSP offline del Metodo del Equilibrio Frecuencial.
+// Motor DSP offline de TBT Mastering Bot.
 // Referencias tecnicas: RBJ Audio EQ Cookbook (biquads), ITU-R BS.1770-4 (loudness),
 // EBU Tech 3342 (LRA), ITU-R BS.1770-4 Anexo 2 (true peak por sobremuestreo).
 

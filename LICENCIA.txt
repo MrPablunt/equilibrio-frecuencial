@@ -1,4 +1,4 @@
-EQUILIBRIO FRECUENCIAL 1.0.0
+TBT MASTERING BOT 1.0.0
 Copyright (c) 2026 Mr. Pablunt. Todos los derechos reservados.
 
 LICENCIA DE USO COMERCIAL
@@ -14,12 +14,10 @@ total o parcial, como producto propio o gratuito, ni empaquetarlo dentro de
 otro producto que se comercialice. Tampoco se permite sublicenciar la
 aplicación a terceros.
 
-3. Marca y método.
+3. Marca.
 Esta licencia no concede derecho alguno sobre el nombre o la marca
-"Equilibrio Frecuencial", ni sobre el nombre del método atribuido a Paco
-Rincón y Edy Williams. La aplicación es una implementación independiente y no
-oficial; no reproduce material de pago, curvas propietarias ni la Tabla de
-Ecualización del curso.
+"TBT Mastering Bot". La aplicación es una implementación propia; no reproduce
+material de pago, curvas propietarias ni tablas de ecualización de terceros.
 
 4. Entrega y garantía.
 El software se entrega "tal cual", sin garantía expresa ni implícita de

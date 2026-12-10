@@ -1,54 +1,279 @@
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
-import { join, relative, sep } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { dirname, join, relative, sep } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { buildZip } from '../js/zip.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const pkg = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
+const JS_ROOT = join(root, 'js');
+const PRODUCT = 'TBT-Mastering-Bot';
+const VERSION = pkg.version;
 
-async function walk(dir) {
-  const entries = await readdir(join(root, dir), { withFileTypes: true });
-  const files = [];
-  for (const entry of entries) {
-    const name = join(dir, entry.name);
-    if (entry.isDirectory()) files.push(...await walk(name));
-    else files.push(name);
+const posix = (p) => p.split(sep).join('/');
+
+async function collectJs(dir, out = []) {
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) await collectJs(full, out);
+    else if (entry.name.endsWith('.js')) out.push(full);
   }
-  return files;
+  return out;
 }
 
-const names = [
-  'index.html',
-  'styles.css',
-  'favicon.svg',
-  'server.mjs',
-  'iniciar.cmd',
-  'package.json',
-  'README.md',
-  'LICENCIA.txt',
-  'LEEME-COMPRADOR.txt',
-  ...await walk('js'),
-  ...await walk('tests'),
-  ...await walk('fonts'),
-];
+/* ---------- Empaquetador de modulos ES -> un unico script ---------- */
 
+async function bundleJs(entryId) {
+  const files = await collectJs(JS_ROOT);
+  const modules = new Map();
+  for (const file of files) {
+    const id = posix(relative(JS_ROOT, file));
+    const code = await readFile(file, 'utf8');
+    modules.set(id, code);
+  }
+
+  const resolveFrom = (spec, fromId) => {
+    const base = dirname(fromId) === '.' ? '' : `${dirname(fromId)}/`;
+    const joined = posix(join(base, spec));
+    const id = joined.startsWith('./') ? joined.slice(2) : joined;
+    if (!modules.has(id)) throw new Error(`Modulo no encontrado: ${spec} (desde ${fromId})`);
+    return id;
+  };
+
+  const parsed = new Map();
+  for (const [id, code] of modules) {
+    const names = [];
+    const stars = [];
+    let body = code;
+
+    body = body.replace(/^import\s+\*\s+as\s+([A-Za-z_$][\w$]*)\s+from\s+['"]([^'"]+)['"];?[ \t]*$/gm,
+      (_, name, spec) => `const ${name} = __require(${JSON.stringify(resolveFrom(spec, id))});`);
+    body = body.replace(/^import\s+\{([^}]*)\}\s+from\s+['"]([^'"]+)['"];?[ \t]*$/gm,
+      (_, list, spec) => `const {${list.replace(/\s+as\s+/g, ': ')}} = __require(${JSON.stringify(resolveFrom(spec, id))});`);
+    body = body.replace(/^import\s+['"]([^'"]+)['"];?[ \t]*$/gm,
+      (_, spec) => `__require(${JSON.stringify(resolveFrom(spec, id))});`);
+    body = body.replace(/^export\s+\*\s+from\s+['"]([^'"]+)['"];?[ \t]*$/gm,
+      (_, spec) => {
+        const target = resolveFrom(spec, id);
+        stars.push(target);
+        return `Object.assign(__exports, __require(${JSON.stringify(target)}));`;
+      });
+    body = body.replace(/^export\s+(async\s+function|function|const|let|var)\s+([A-Za-z_$][\w$]*)/gm,
+      (_, kind, name) => {
+        names.push(name);
+        return `${kind} ${name}`;
+      });
+
+    if (/^export\s/m.test(body)) {
+      const leftover = body.match(/^export\s.*$/m);
+      throw new Error(`Export sin transformar en ${id}: ${leftover[0]}`);
+    }
+    if (/^import\s/m.test(body)) {
+      const leftover = body.match(/^import\s.*$/m);
+      throw new Error(`Import sin transformar en ${id}: ${leftover[0]}`);
+    }
+
+    parsed.set(id, { body, names, stars });
+  }
+
+  const exported = (id, seen = new Set()) => {
+    if (seen.has(id)) return new Set();
+    seen.add(id);
+    const mod = parsed.get(id);
+    const out = new Set(mod.names);
+    for (const star of mod.stars) {
+      for (const name of exported(star, seen)) {
+        if (out.has(name)) throw new Error(`Nombre exportado duplicado: ${name} (${id})`);
+        out.add(name);
+      }
+    }
+    return out;
+  };
+  for (const id of parsed.keys()) exported(id);
+
+  const chunks = [];
+  chunks.push('(function(){');
+  chunks.push('"use strict";');
+  chunks.push('var __mods = {};');
+  chunks.push('var __cache = {};');
+  chunks.push('function __require(id){');
+  chunks.push('  if (__cache[id]) return __cache[id].exports;');
+  chunks.push('  var mod = { exports: {} };');
+  chunks.push('  __cache[id] = mod;');
+  chunks.push('  __mods[id](mod.exports, __require);');
+  chunks.push('  return mod.exports;');
+  chunks.push('}');
+  for (const [id, mod] of parsed) {
+    const tail = mod.names.length
+      ? `\n${mod.names.map((name) => `__exports.${name} = ${name};`).join('\n')}\n`
+      : '\n';
+    chunks.push(`__mods[${JSON.stringify(id)}] = function (__exports, __require) {${mod.body}${tail}};`);
+  }
+  chunks.push(`__require(${JSON.stringify(entryId)});`);
+  chunks.push('})();');
+  return chunks.join('\n');
+}
+
+/* ---------- Variantes de la pagina para el paquete vendido ---------- */
+
+function stripPublicLinks(html) {
+  let out = html;
+  out = out.replace(/\s*<a class="control" href="https:\/\/github\.com\/MrPablunt\/[^"]*"[\s\S]*?<\/a>/, '');
+  out = out.replace(/<a class="repo-card" href="https:\/\/github\.com\/MrPablunt\/[^"]*"[\s\S]*?<\/a>/,
+    `<div class="repo-card">
+            <span class="repo-label">Un solo archivo</span>
+            <span class="repo-desc">Doble clic en TBT-Mastering-Bot.html: funciona sin internet y sin instalar nada.</span>
+            <span class="repo-tag">Sin Node.js</span>
+          </div>`);
+  out = out.replace(/\s*<a href="https:\/\/github\.com\/MrPablunt\/[^"]*"[^>]*>Repositorio<\/a>\s*<span aria-hidden="true">·<\/span>/, '');
+  return out;
+}
+
+function inlineAssets(html, css, favicon, bundle, texts = {}) {
+  let out = html;
+  out = out.replace('<link rel="stylesheet" href="styles.css">', `<style>\n${css}\n  </style>`);
+  out = out.replace('<link rel="icon" href="favicon.svg" type="image/svg+xml">',
+    `<link rel="icon" href="data:image/svg+xml;base64,${favicon}" type="image/svg+xml">`);
+  out = out.replace('<script type="module" src="js/app.js"></script>',
+    `<script>\n${bundle.replace(/<\/script/gi, '<\\/script')}\n  </script>`);
+  for (const [name, body] of Object.entries(texts)) {
+    const uri = `data:text/plain;charset=utf-8;base64,${Buffer.from(body, 'utf8').toString('base64')}`;
+    out = out.split(`href="${name}"`).join(`href="${uri}"`);
+  }
+  return out;
+}
+
+/* ---------- Construccion ---------- */
+
+const pkgDir = join(root, `dist/${PRODUCT}-${VERSION}`);
+await rm(join(root, 'dist'), { recursive: true, force: true });
+await mkdir(pkgDir, { recursive: true });
+
+const html = await readFile(join(root, 'index.html'), 'utf8');
+const cssRaw = await readFile(join(root, 'styles.css'), 'utf8');
+const faviconRaw = await readFile(join(root, 'favicon.svg'));
+
+const fontFiles = (await readdir(join(root, 'fonts'))).filter((name) => name.endsWith('.woff2'));
+let css = cssRaw;
+for (const name of fontFiles) {
+  const data = await readFile(join(root, 'fonts', name));
+  const uri = `data:font/woff2;base64,${data.toString('base64')}`;
+  css = css.split(`url('fonts/${name}')`).join(`url('${uri}')`);
+}
+if (/url\(['"]fonts\//.test(css)) throw new Error('Quedan fuentes sin incrustar en el CSS');
+
+const bundle = await bundleJs('app.js');
+const packagedHtml = stripPublicLinks(html);
+
+await writeFile(join(pkgDir, 'index.html'), packagedHtml, 'utf8');
+await cp(join(root, 'styles.css'), join(pkgDir, 'styles.css'));
+await cp(join(root, 'favicon.svg'), join(pkgDir, 'favicon.svg'));
+await cp(join(root, 'js'), join(pkgDir, 'js'), { recursive: true });
+await cp(join(root, 'fonts'), join(pkgDir, 'fonts'), { recursive: true });
+await cp(join(root, 'server.mjs'), join(pkgDir, 'server.mjs'));
+await writeFile(join(pkgDir, 'package.json'), `${JSON.stringify({
+  name: 'tbt-mastering-bot',
+  version: VERSION,
+  private: true,
+  type: 'module',
+  description: 'Master automatico de rap en el navegador: analisis por tercios de octava, correccion, kick/808 y cadena EQ -> M/S -> glue -> saturacion -> limitador',
+  scripts: { start: 'node server.mjs' },
+  engines: { node: '>=20' },
+}, null, 2)}\n`, 'utf8');
+await cp(join(root, 'iniciar.cmd'), join(pkgDir, 'INICIAR-NODE.cmd'));
+await cp(join(root, 'LICENCIA.txt'), join(pkgDir, 'LICENCIA.txt'));
+
+await writeFile(join(pkgDir, 'INICIAR.cmd'),
+  '@echo off\r\ncd /d "%~dp0"\r\nstart "" "%~dp0TBT-Mastering-Bot.html"\r\n', 'utf8');
+await writeFile(join(pkgDir, 'INICIAR.command'),
+  '#!/bin/bash\ncd "$(dirname "$0")"\nopen "TBT-Mastering-Bot.html"\n', 'utf8');
+await writeFile(join(pkgDir, 'iniciar.sh'),
+  '#!/bin/sh\ncd "$(dirname "$0")"\nif command -v xdg-open >/dev/null 2>&1; then xdg-open "TBT-Mastering-Bot.html"; else echo "Abre TBT-Mastering-Bot.html en el navegador."; fi\n',
+  'utf8');
+
+const readme = `TBT MASTERING BOT ${VERSION}
+Master automático de rap
+
+QUÉ ES
+Cargas una o varias canciones, eliges Grave, Clara o Brillo, y la app analiza el
+balance por tercios de octava, corrige, separa el kick del 808, aplica la cadena
+de mastering y entrega los masters con A/B y descarga. Con varias pistas, todas
+quedan al mismo nivel medido.
+
+QUÉ INCLUYE
+- TBT-Mastering-Bot.html: la app completa en un solo archivo. Doble clic y ya
+  funciona: sin internet, sin instalar nada y sin Node.js.
+- index.html, styles.css, js/, fonts/: el código fuente, por si prefieres
+  servirlo o modificarlo.
+- INICIAR.cmd (Windows), INICIAR.command (macOS), iniciar.sh (Linux): abren la
+  app en tu navegador.
+- INICIAR-NODE.cmd + server.mjs: la versión con servidor local (Node.js 20+).
+- LICENCIA.txt: licencia de uso comercial.
+
+REQUISITOS
+Ninguno para la versión de un archivo. Chrome, Edge o Firefox actualizado. El
+audio se procesa en tu equipo: no se sube a internet. Funciona sin conexión.
+
+CÓMO ABRIRLA
+Windows: doble clic en INICIAR.cmd (o en TBT-Mastering-Bot.html).
+macOS: doble clic en TBT-Mastering-Bot.html.
+Linux: doble clic en TBT-Mastering-Bot.html, o ./iniciar.sh.
+
+USO
+1. Arrastra una o varias pistas al panel, o pulsa "Elegir archivos".
+2. Elige Grave, Clara o Brillo.
+3. Escucha el A/B y descarga WAV 24 bits, WAV 16 bits o el informe JSON.
+4. Con varias pistas, descarga el lote completo en ZIP con su informe.
+
+FORMATOS
+WAV, AIFF, FLAC, MP3 u OGG compatibles con el navegador.
+
+REFERENCIA PROPIA
+"Usar una referencia propia" carga una canción del género que define el
+objetivo tonal. No es la pista que quieres masterizar.
+
+LICENCIA
+Uso comercial por el comprador. Prohibida la reventa o redistribución del
+código. Lee LICENCIA.txt.
+
+SOPORTE
+Por el canal de compra de la plataforma donde adquiriste la licencia.
+`;
+await writeFile(join(pkgDir, 'LEEME-COMPRADOR.txt'), readme, 'utf8');
+
+const licenseText = await readFile(join(pkgDir, 'LICENCIA.txt'), 'utf8');
+const singleFile = inlineAssets(packagedHtml, css, faviconRaw.toString('base64'), bundle, {
+  'LICENCIA.txt': licenseText,
+  'LEEME-COMPRADOR.txt': readme,
+});
+await writeFile(join(pkgDir, `${PRODUCT}.html`), singleFile, 'utf8');
+
+/* ---------- ZIP ---------- */
+
+async function walk(dir, base = dir, out = []) {
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) await walk(full, base, out);
+    else out.push(posix(relative(base, full)));
+  }
+  return out;
+}
+
+const names = await walk(pkgDir);
 const files = [];
 for (const name of names.sort()) {
-  const data = await readFile(join(root, name));
-  files.push({ name: name.split(sep).join('/'), data: new Uint8Array(data) });
+  const data = await readFile(join(pkgDir, name));
+  files.push({ name: `${PRODUCT}-${VERSION}/${name}`, data: new Uint8Array(data) });
 }
-
-const dist = join(root, 'dist');
-const zipName = `equilibrio-frecuencial-${pkg.version}.zip`;
-await rm(dist, { recursive: true, force: true });
-await mkdir(dist, { recursive: true });
 
 const blob = buildZip(files);
 const buffer = Buffer.from(await blob.arrayBuffer());
-await writeFile(join(dist, zipName), buffer);
+const zipName = `${PRODUCT}-${VERSION}.zip`;
+await writeFile(join(root, 'dist', zipName), buffer);
 const checksum = createHash('sha256').update(buffer).digest('hex');
-await writeFile(join(dist, 'SHA256SUMS.txt'), `${checksum}  ${zipName}\n`);
+await writeFile(join(root, 'dist', 'SHA256SUMS.txt'), `${checksum}  ${zipName}\n`, 'utf8');
 
 console.log(`${zipName}: ${(buffer.byteLength / 1048576).toFixed(2)} MB, ${files.length} archivos`);
+console.log(`${PRODUCT}.html: ${(Buffer.byteLength(singleFile) / 1024).toFixed(0)} KB (version de un archivo)`);
+console.log(`bundle JS: ${(Buffer.byteLength(bundle) / 1024).toFixed(0)} KB, ${(bundle.match(/__mods\[/g) || []).length} modulos`);
 console.log(`SHA-256 ${checksum}`);

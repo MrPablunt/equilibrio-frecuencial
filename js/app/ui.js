@@ -244,7 +244,7 @@ export function renderApplied() {
       list.push(`<div class="applied-row"><span>${escapeHtml(label)}</span><span>${escapeHtml(filter)}</span><b>${fmtSigned(s.gain)} dB</b></div>`);
     }
   } else {
-    list.push('<div class="applied-row"><span>Sin corrección</span><span>El equilibrio ya está dentro de la tolerancia</span><b>0.0 dB</b></div>');
+    list.push('<div class="applied-row"><span>Sin corrección</span><span>El balance ya está dentro de la tolerancia</span><b>0.0 dB</b></div>');
   }
   const kick = p.kick;
   if (kick?.applied) {

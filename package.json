@@ -1,9 +1,9 @@
 {
-  "name": "equilibrio-frecuencial",
+  "name": "tbt-mastering-bot",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Analizador y cadena de mastering basada en el Metodo del Equilibrio Frecuencial publicado por El Rincon del Mastering",
+  "description": "Master automatico de rap en el navegador: analisis por tercios de octava, correccion, kick/808 y cadena EQ -> M/S -> glue -> saturacion -> limitador",
   "scripts": {
     "start": "node server.mjs",
     "test": "node --test tests/",

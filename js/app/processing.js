@@ -99,7 +99,7 @@ export async function processTracks() {
         pct + 4,
         eqStages.length
           ? eqStages.map((s) => `${STAGE_LABELS[s.id]?.[0] ?? s.type} ${fmtSigned(s.gain)} dB`).join(' · ')
-          : 'El equilibrio ya está dentro de la tolerancia',
+          : 'El balance ya está dentro de la tolerancia',
       );
       await tick();
       if (runId !== state.runId) return;

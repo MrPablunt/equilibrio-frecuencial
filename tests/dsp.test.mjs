@@ -8,7 +8,7 @@ import * as dsp from '../js/dsp.js';
 
 const FFMPEG = 'C:/Users/pablu/AppData/Local/Microsoft/WinGet/Packages/Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe/ffmpeg-9.0.2-full_build/bin/ffmpeg.exe';
 const HAS_FFMPEG = existsSync(FFMPEG);
-const TMP = mkdtempSync(join(tmpdir(), 'equilibrio-frecuencial-'));
+const TMP = mkdtempSync(join(tmpdir(), 'tbt-mastering-bot-'));
 process.on('exit', () => rmSync(TMP, { recursive: true, force: true }));
 
 function mulberry32(seed) {

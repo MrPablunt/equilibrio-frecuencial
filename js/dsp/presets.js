@@ -1,8 +1,8 @@
 import { THIRD_CENTERS, clamp, lowShelf, highShelf, peaking, biquadResponseDb } from './core.js';
 
-// Presets de caracter de esta implementacion. No son curvas publicadas del
-// metodo; el metodo define el plano sonoro con referencias del genero. Estos
-// perfiles se declaran como presets de la app y se usan solo sin referencia.
+// Presets de caracter de esta implementacion. Son objetivos propios de la app:
+// el plano sonoro se define cargando una referencia del genero, que sustituye
+// al preset. Estos perfiles se declaran como presets propios y se usan sin referencia.
 const RAP_BASE_ANCHORS = [
   [20, -38], [25, -34], [31.5, -24], [40, -16], [50, -11],
   [63, -9], [80, -9], [100, -12], [125, -15], [160, -18],

@@ -5,11 +5,9 @@ import { baseName, presetName } from './format.js';
 import { buildChecks, setNotice } from './ui.js';
 import { downloadBlob } from './files.js';
 
-const METHOD_INFO = {
-  name: 'Método del Equilibrio Frecuencial',
-  authors: ['Paco Rincón', 'Edy Williams'],
-  source: 'https://topmastering.online/',
-  note: 'Implementación independiente no oficial. No reproduce material de pago ni curvas propietarias.',
+const APP_INFO = {
+  app: 'TBT Mastering Bot',
+  engine: 'Motor DSP propio: FFT radix-2, Welch, tercios de octava, LUFS BS.1770-4, LRA EBU Tech 3342 y true peak por sobremuestreo 4×.',
 };
 
 function profileInfo(p) {
@@ -67,10 +65,10 @@ function batchReport() {
   const batch = state.batch;
   const first = batch.entries[0].processed;
   return {
-    app: 'Equilibrio Frecuencial',
+    app: APP_INFO.app,
     version: '1.3.0',
     generatedAt: new Date().toISOString(),
-    method: METHOD_INFO,
+    engine: APP_INFO.engine,
     mode: 'batch',
     common: {
       tracks: batch.entries.length,
@@ -103,7 +101,7 @@ export function exportBatchJson() {
   const json = JSON.stringify(batchReport(), null, 2);
   const filename = downloadBlob(
     new Blob([json], { type: 'application/json' }),
-    `equilibrio-lote-${state.batch.entries.length}-pistas.json`,
+    `tbt-lote-${state.batch.entries.length}-pistas.json`,
   );
   setNotice(`Descargado ${filename}.`);
 }
@@ -127,7 +125,7 @@ export function exportBatchZip() {
       data: new TextEncoder().encode(JSON.stringify(batchReport(), null, 2)),
     });
     const blob = buildZip(files);
-    const filename = downloadBlob(blob, `equilibrio-lote-${batch.entries.length}-pistas.zip`);
+    const filename = downloadBlob(blob, `tbt-lote-${batch.entries.length}-pistas.zip`);
     setNotice(`Descargado ${filename} (${megabytes.toFixed(1)} MB de audio + informe).`);
   } catch (error) {
     console.error(error);
@@ -139,10 +137,10 @@ export function exportReport() {
   const p = state.processed;
   if (!p) return;
   const report = {
-    app: 'Equilibrio Frecuencial',
+    app: APP_INFO.app,
     version: '1.3.0',
     generatedAt: new Date().toISOString(),
-    method: METHOD_INFO,
+    engine: APP_INFO.engine,
     batch: state.batch && state.batch.entries.length > 1 ? {
       position: state.selected + 1,
       tracks: state.batch.entries.length,

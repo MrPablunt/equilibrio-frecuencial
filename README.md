@@ -1,10 +1,10 @@
-# Equilibrio Frecuencial
+# TBT Mastering Bot
 
-Master automático de rap en una sola pantalla. Arrastras una pista o varias, eliges **Grave**, **Clara** o **Brillo**, y la app analiza el equilibrio por tercios de octava, corrige contra el preset, separa el kick del 808, aplica la cadena de mastering y devuelve los masters con A/B y descarga. En un lote, además, todas las canciones quedan al mismo nivel medido. No hay controles que ajustar.
+Master automático de rap en una sola pantalla. Arrastras una pista o varias, eliges **Grave**, **Clara** o **Brillo**, y la app analiza el balance por tercios de octava, corrige contra el preset, separa el kick del 808, aplica la cadena de mastering y devuelve los masters con A/B y descarga. En un lote, además, todas las canciones quedan al mismo nivel medido. No hay controles que ajustar.
 
-Implementa el flujo publicado por **Paco Rincón y Edy Williams** (Top Mastering / El Rincón del Mastering): mezcla y master como un solo proceso, analizador de espectro como herramienta central, referencia del género como plano sonoro y cadena EQ → estéreo/M-S → glue → saturación → limitador.
+Implementación propia con motor DSP propio: mezcla y master como un solo proceso, analizador de espectro como herramienta central, referencia del género como plano sonoro y cadena EQ → estéreo/M-S → glue → saturación → limitador.
 
-Implementación **independiente y no oficial**. No reproduce material de pago, curvas propietarias ni la Tabla de Ecualización del curso. Los conceptos y reglas usados están enlazados en la vista **Método** de la app.
+No reproduce material de pago, curvas propietarias ni tablas de ecualización de terceros. Las mediciones, presets y reglas aplicadas están documentados en la vista **Análisis y verificaciones** de la app.
 
 ## Ejecutar
 
@@ -24,7 +24,7 @@ Rediseño en clave oliva y lima sobre fondo casi negro (`#10110f`), con superfic
 
 ## Tres presets
 
-El método publica la idea de comparar con referencias del género, pero no publica sus curvas objetivo. Para que cargar una pista y elegir baste, esta app declara tres **presets propios** (no atribuidos al método). Las bandas se miden relativas a la potencia total y cada curva normaliza su potencia a 1.
+Para que cargar una pista y elegir baste, esta app declara tres **presets propios** con curvas objetivo propias. Las bandas se miden relativas a la potencia total y cada curva normaliza su potencia a 1.
 
 | Preset | Carácter | Inclinación propia | Curva objetivo (40 Hz · 80 Hz · 3 kHz · 12,5 kHz) | Corte kick/808 |
 | --- | --- | --- | --- | --- |
@@ -42,7 +42,7 @@ La base rap es común: graves dominantes, medios controlados y aire abierto. La 
 | Presencia | Campana 3 kHz, Q 0,8 | 1,8–5 kHz | ±3 dB |
 | Aire | Shelf 10 kHz, Q 1 | 7–16 kHz | ±3,5 dB |
 
-Objetivo de volumen: **−9,5 LUFS** con techo de true peak en **−1 dBTP**. Si el material exige más de **6 dB de reducción del limitador**, la app prueba objetivos en pasos de 0,5 dB y entrega el master más fuerte que se mantiene bajo ese límite, reportando el LUFS realmente medido. Las tres curvas son presets declarados de esta implementación; no son curvas publicadas del curso.
+Objetivo de volumen: **−9,5 LUFS** con techo de true peak en **−1 dBTP**. Si el material exige más de **6 dB de reducción del limitador**, la app prueba objetivos en pasos de 0,5 dB y entrega el master más fuerte que se mantiene bajo ese límite, reportando el LUFS realmente medido. Las tres curvas son presets declarados de esta implementación.
 
 ## Lote nivelado
 
@@ -122,7 +122,7 @@ Cada archivo tiene una responsabilidad única y depende solo de las capas inferi
 | `js/app/hero.js` | Hero decorativo: trazado espectral generado en el navegador y control de ambiente. |
 | `js/zip.js` | Escritor ZIP sin compresión y sin dependencias (CRC32, cabeceras locales y centrales, EOCD) para el lote. |
 | `fonts/` | Manrope, Space Grotesk e IBM Plex Mono en woff2 con sus licencias OFL; se sirven en local. |
-| `index.html`, `styles.css` | Interfaz en español: hero, pasos, carga, elección de preset, progreso, resultado con lista del lote y vista Método. |
+| `index.html`, `styles.css` | Interfaz en español: hero, pasos, carga, elección de preset, progreso, resultado con lista del lote y vista Análisis y verificaciones. |
 | `server.mjs` | Servidor estático local en el puerto 8787 con guarda de traversal. |
 | `tests/dsp.test.mjs`, `tests/zip.test.mjs` | Verificación numérica, de flujo completo, nivel común y ZIP. |
 
@@ -130,8 +130,8 @@ Cada archivo tiene una responsabilidad única y depende solo de las capas inferi
 
 Incluido: análisis automático por tercios de octava, tres presets declarados o referencia propia, EQ de cinco etapas con topes más inclinación de carácter, separación dinámica kick/808, HPF/LPF, subgraves a mono, glue 3:1 con 2–4 dB, saturación, limitador con true peak, objetivo de LUFS adaptativo, lotes de varias pistas nivelados a un LUFS común, A/B por pista, WAV 24/16 bits, informe JSON y ZIP del lote con informe.
 
-No incluido y declarado como tal en la app: Tabla de Ecualización, Curvas Clásicas, gráfico psicoacústico del curso, compresión multibanda, curvas objetivo exactas por género y controles manuales de cadena. Grave, Clara y Brillo son presets de esta implementación; la referencia propia define el objetivo real cuando se carga. La nivelación de lote es una política de esta app, no una regla publicada del método.
+No incluido y declarado como tal en la app: compresión multibanda, curvas objetivo exactas por género y controles manuales de cadena. Grave, Clara y Brillo son presets de esta implementación; la referencia propia define el objetivo real cuando se carga. La nivelación de lote es una política de esta app.
 
-## Autoría
+## Autoría y marca
 
-El método y su nombre se atribuyen a **Paco Rincón y Edy Williams**, creadores de El Rincón del Mastering y profesores de Top Mastering. Esta app es una implementación independiente, no oficial y sin afiliación.
+El código, los presets, la interfaz y el motor DSP de **TBT Mastering Bot** pertenecen a Mr. Pablunt. La aplicación es una implementación propia: no reproduce material de pago, curvas propietarias ni tablas de ecualización de terceros, y no está afiliada a ninguna marca o curso externo.
