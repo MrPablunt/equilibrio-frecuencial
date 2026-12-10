@@ -34,7 +34,9 @@ El resumen trae eventos totales, visitantes únicos, reparto por evento, preset,
 
 ## Interfaz
 
-Rediseño en clave oliva y lima sobre fondo casi negro (`#10110f`), con superficies de instrumento, barra de progreso de tres pasos, hero con trazado espectral animado y botón de ambiente para pausarlo. La tipografía va servida **en local** para que la app funcione sin internet: Manrope y Space Grotesk (SIL OFL) más IBM Plex Mono para datos y etiquetas; sus licencias están en `fonts/`. El diseño original usaba Lemon Milk, que es donationware y exige donación para uso comercial, así que se sustituyó por Space Grotesk. El flujo, las mediciones y el motor no cambian con el rediseño.
+Rediseño en clave azul neón sobre fondo casi negro (`#05070d`), con superficies de instrumento, barra de progreso de tres pasos, hero con trazado espectral animado y botón de ambiente para pausarlo. La tipografía va servida **en local** para que la app funcione sin internet: Manrope y Space Grotesk (SIL OFL) más IBM Plex Mono para datos y etiquetas; sus licencias están en `fonts/`. El diseño original usaba Lemon Milk, que es donationware y exige donación para uso comercial, así que se sustituyó por Space Grotesk.
+
+Sobre esa base hay una **atmósfera de fondo fija**: tres halos de color (azul profundo, cian y un toque violeta) que derivan lentamente con ciclos de 44 s, 55 s y 63 s, un haz de luz que barre la pantalla cada 29 s, motas de polvo en movimiento y una capa de grano que cambia cada 7 pasos, todo compuesto solo con `transform` y `opacity` para no costar GPU. Las superficies (cabecera, hero, pasos, paneles, tarjetas) quedan translúcidas con `backdrop-filter` para que el color se vea a través, los paneles activos y el botón principal llevan halo luminoso azul, y el botón de ambiente del hero pausa y reanuda **toda** la página. Con `prefers-reduced-motion: reduce` la atmósfera queda fija y sin animación.
 
 ## Tres presets
 

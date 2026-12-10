@@ -45,6 +45,7 @@ function bindAmbience() {
   const icon = document.getElementById('ambienceIcon');
   const apply = (on) => {
     hero.dataset.ambience = on ? 'on' : 'off';
+    document.body.dataset.ambience = on ? 'on' : 'off';
     button.setAttribute('aria-pressed', on ? 'true' : 'false');
     button.title = on ? 'Pausar animación ambiental' : 'Reanudar animación ambiental';
     icon?.setAttribute('d', on ? AMBIENCE_ON : AMBIENCE_OFF);

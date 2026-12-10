@@ -7,7 +7,7 @@
   <meta name="description" content="Master automático de rap en el navegador. Carga una o varias pistas; la app analiza, corrige, nivela y masteriza.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
-  <meta name="theme-color" content="#10110f">
+  <meta name="theme-color" content="#05070d">
   <meta name="color-scheme" content="dark">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="TBT Mastering Bot">
@@ -16,6 +16,16 @@
   <meta name="twitter:card" content="summary">
 </head>
 <body>
+  <div class="atmosphere" aria-hidden="true">
+    <div class="atmo-field"></div>
+    <div class="atmo-glow atmo-glow-a"></div>
+    <div class="atmo-glow atmo-glow-b"></div>
+    <div class="atmo-glow atmo-glow-c"></div>
+    <div class="atmo-beam"></div>
+    <div class="atmo-motes"></div>
+    <div class="atmo-grain"></div>
+    <div class="atmo-vignette"></div>
+  </div>
   <header class="masthead">
     <div class="masthead-inner">
       <div class="brand">
@@ -50,26 +60,26 @@
           <svg viewBox="0 0 540 310" fill="none" class="spectral-svg" role="presentation">
             <defs>
               <linearGradient id="traceInk" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="530" y2="0">
-                <stop stop-color="#88a550" stop-opacity=".1" />
-                <stop offset=".27" stop-color="#b5d561" stop-opacity=".78" />
-                <stop offset=".55" stop-color="#e3ff9b" />
-                <stop offset=".79" stop-color="#accb59" stop-opacity=".74" />
-                <stop offset="1" stop-color="#93b94a" stop-opacity=".12" />
+                <stop stop-color="#1b4f8f" stop-opacity=".1" />
+                <stop offset=".27" stop-color="#1d6fe0" stop-opacity=".78" />
+                <stop offset=".55" stop-color="#9ed6ff" />
+                <stop offset=".79" stop-color="#3f8fe0" stop-opacity=".74" />
+                <stop offset="1" stop-color="#16406f" stop-opacity=".12" />
               </linearGradient>
-              <radialGradient id="halo"><stop stop-color="#c2ef6a" stop-opacity=".13" /><stop offset="1" stop-color="#c2ef6a" stop-opacity="0" /></radialGradient>
+              <radialGradient id="halo"><stop stop-color="#2f8fff" stop-opacity=".13" /><stop offset="1" stop-color="#2f8fff" stop-opacity="0" /></radialGradient>
             </defs>
             <ellipse class="spectral-halo" cx="274" cy="147" rx="254" ry="124" fill="url(#halo)" />
-            <g stroke="#aeb49b" stroke-opacity=".19" stroke-width=".75">
+            <g stroke="#7f93b3" stroke-opacity=".19" stroke-width=".75">
               <path d="M24 48H516" /><path d="M24 82H516" /><path d="M24 116H516" /><path d="M24 150H516" /><path d="M24 184H516" /><path d="M24 218H516" /><path d="M24 252H516" />
               <path d="M24 48V252" /><path d="M106 48V252" /><path d="M188 48V252" /><path d="M270 48V252" /><path d="M352 48V252" /><path d="M434 48V252" /><path d="M516 48V252" />
               <circle cx="270" cy="150" r="88" /><circle class="spectral-orbit" cx="270" cy="150" r="114" stroke-dasharray="2 5" />
             </g>
             <g id="spectralTraces" class="spectral-traces"></g>
-            <g stroke="#dfff9b" stroke-opacity=".72">
+            <g stroke="#2f8fff" stroke-opacity=".72">
               <path d="M24 58V48h10m472 0h10v10M24 242v10h10m472 0h10v-10" />
               <path d="M270 30v10m-5-5h10m-5 222v10m-5-5h10" />
             </g>
-            <g fill="#c5ccb2" font-size="12" font-family="IBM Plex Mono, monospace">
+            <g fill="#93a4bf" font-size="12" font-family="IBM Plex Mono, monospace">
               <text x="24" y="291">20 Hz</text><text x="270" y="291" text-anchor="middle">CAMPO ESPECTRAL</text><text x="516" y="291" text-anchor="end">20 kHz</text>
             </g>
           </svg>
@@ -303,7 +313,7 @@
           <div class="repo-card">
             <span class="repo-label">Pruebas</span>
             <span class="repo-desc">Verificación numérica, flujo completo, nivel de lote y ZIP.</span>
-            <span class="repo-tag">npm test · 24/24 en verde</span>
+            <span class="repo-tag">npm test · 27/27 en verde</span>
           </div>
           <a class="repo-card" href="LICENCIA.txt">
             <span class="repo-label">Licencia</span>

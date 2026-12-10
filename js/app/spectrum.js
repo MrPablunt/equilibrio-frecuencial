@@ -26,8 +26,8 @@ export function drawSpectrum() {
 
   const curves = [];
   if (state.track) curves.push({ name: 'Pista', color: '#b9c2d8', dash: [], bands: state.track.analysis.bands });
-  if (state.targetBands) curves.push({ name: 'Objetivo', color: '#e0bb8e', dash: [6, 4], bands: state.targetBands });
-  if (state.processed) curves.push({ name: 'Master', color: '#dfff9b', dash: [], bands: state.processed.analysis.bands });
+  if (state.targetBands) curves.push({ name: 'Objetivo', color: '#f0b46e', dash: [6, 4], bands: state.targetBands });
+  if (state.processed) curves.push({ name: 'Master', color: '#2f8fff', dash: [], bands: state.processed.analysis.bands });
 
   g.font = '10px "IBM Plex Mono", monospace';
   if (!curves.length) return;
@@ -56,7 +56,7 @@ export function drawSpectrum() {
     g.moveTo(px, plot.y);
     g.lineTo(px, plot.y + plot.h);
     g.stroke();
-    g.fillStyle = '#8d9083';
+    g.fillStyle = '#6d7f9c';
     g.fillText(fmtHz(f), px, plot.y + plot.h + 6);
   }
   g.textAlign = 'right';
@@ -70,7 +70,7 @@ export function drawSpectrum() {
     g.moveTo(plot.x, py);
     g.lineTo(plot.x + plot.w, py);
     g.stroke();
-    g.fillStyle = '#8d9083';
+    g.fillStyle = '#6d7f9c';
     g.fillText(`${db > 0 ? '+' : ''}${db}`, plot.x - 7, py);
   }
 
@@ -101,7 +101,7 @@ export function drawSpectrum() {
   g.moveTo(plot.x, devMid);
   g.lineTo(plot.x + plot.w, devMid);
   g.stroke();
-  g.fillStyle = '#8d9083';
+  g.fillStyle = '#6d7f9c';
   g.textAlign = 'left';
   g.textBaseline = 'bottom';
   g.fillText('Desviación frente al objetivo (dB)', plot.x, devTop - 4);
@@ -118,7 +118,7 @@ export function drawSpectrum() {
       if (Math.abs(value) < 0.05) return;
       const px = x(band.center);
       const h = Math.max(1, (Math.min(12, Math.abs(value)) / 12) * (devH / 2 - 4));
-      g.fillStyle = value > 0 ? 'rgba(224, 187, 142, 0.85)' : 'rgba(185, 194, 216, 0.85)';
+      g.fillStyle = value > 0 ? 'rgba(245, 192, 122, 0.85)' : 'rgba(174, 191, 216, 0.85)';
       g.fillRect(px - barW / 2, value > 0 ? devMid - h : devMid, barW, h);
     });
   }
