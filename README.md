@@ -27,7 +27,7 @@ Se registra: apertura de la app, aceptación del consentimiento, demo, pistas ca
 El dueño extrae la base con la ruta autenticada `GET /functions/v1/app/api/usage/export` (JSON, `?format=csv` para CSV, `?limit=` hasta 1000 filas y `?before=<ISO>` para paginar). Sin sesión de propietario la ruta responde **403**. Para volcar los datos a disco y resumirlos:
 
 ```
-node scripts/usage-summary.mjs ../dist/uso/export-uso.json --out ../dist/uso/resumen-uso.json
+node scripts/usage-summary.mjs export-uso.json --out resumen-uso.json
 ```
 
 El resumen trae eventos totales, visitantes únicos, reparto por evento, preset, navegador, sistema, exportaciones, errores, medias de mastering (LUFS in/out, desviación antes y después, reducción, duck de kick, glue, true peak, duración) y el reparto diario.
