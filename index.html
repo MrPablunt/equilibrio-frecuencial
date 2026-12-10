@@ -312,6 +312,41 @@
           </a>
         </div>
       </section>
+
+      <section class="repo" aria-labelledby="usageTitle">
+        <div class="repo-head">
+          <p class="eyebrow accent"><span class="rule" aria-hidden="true"></span> Datos de uso</p>
+          <h2 class="block-title" id="usageTitle">Ayúdame a mejorarla</h2>
+          <p class="lead" id="usageLead">La app guarda en este equipo una bitácora de uso que puedes exportar o borrar cuando quieras.</p>
+        </div>
+        <div class="repo-grid">
+          <div class="repo-card">
+            <span class="repo-label">Estado</span>
+            <span class="repo-desc" id="usageStatus">Registro local en este equipo.</span>
+            <span class="repo-tag">Sin audio, sin nombres de archivo</span>
+          </div>
+          <div class="repo-card">
+            <span class="repo-label">Qué se registra</span>
+            <span class="repo-desc">Preset usado, número de pistas, LUFS y true peak medidos, reducción del limitador, formato exportado y errores.</span>
+            <span class="repo-tag">Estadísticas, nunca la música</span>
+          </div>
+          <div class="repo-card">
+            <span class="repo-label">Qué no se registra</span>
+            <span class="repo-desc">Ni el audio, ni los nombres de los archivos, ni correos, ni datos personales. Solo métricas de cómo se usa la app.</span>
+            <span class="repo-tag">El audio nunca sale del equipo</span>
+          </div>
+          <div class="repo-card">
+            <span class="repo-label">Tus datos</span>
+            <span class="repo-desc">Descarga la bitácora completa en JSON y CSV, o bórrala de este equipo y del sitio cuando quieras.</span>
+            <span class="repo-tag">Botones abajo</span>
+          </div>
+        </div>
+        <div class="repo-actions">
+          <button id="usageToggle" class="control control-primary" type="button" aria-pressed="false">Compartir datos de uso</button>
+          <button id="usageExport" class="control" type="button">Descargar mis datos</button>
+          <button id="usageDelete" class="control ghost" type="button">Borrar mis datos</button>
+        </div>
+      </section>
     </section>
 
     <section class="view" id="view-method" hidden>
@@ -447,6 +482,7 @@
     </p>
   </footer>
 
+  <script>window.TBT_USAGE_ENDPOINT = '/functions/v1/app/api/usage';</script>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>

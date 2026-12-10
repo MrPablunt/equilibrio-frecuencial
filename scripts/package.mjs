@@ -126,6 +126,11 @@ function stripPublicLinks(html) {
             <span class="repo-tag">Sin Node.js</span>
           </div>`);
   out = out.replace(/\s*<a href="https:\/\/github\.com\/MrPablunt\/[^"]*"[^>]*>Repositorio<\/a>\s*<span aria-hidden="true">·<\/span>/, '');
+  // La copia vendida no habla con ningun servidor: se quita el endpoint de datos de uso.
+  out = out.replace(/\s*<script>window\.TBT_USAGE_ENDPOINT[^<]*<\/script>/, '');
+  if (out.includes('TBT_USAGE_ENDPOINT') || out.includes('/functions/v1/app')) {
+    throw new Error('El paquete comercial no puede incluir el endpoint de datos de uso');
+  }
   return out;
 }
 

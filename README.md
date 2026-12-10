@@ -16,7 +16,21 @@ o doble clic en `iniciar.cmd`. Abrir <http://localhost:8787>.
 
 Flujo de uso: **arrastrar o elegir una o varias pistas** (WAV, AIFF, FLAC, MP3, OGG) → **elegir preset** → la app analiza, equilibra, comprime, satura y limita sola, y nivela el lote → **Escuchar master / Escuchar original** por pista (A/B igualado en volumen) → descargar **WAV 24 bits**, WAV 16 bits, **informe JSON**, o el **lote completo en ZIP** con un informe. Opcional: **Probar con demo** o cargar **una referencia propia** del género; si hay referencia, su espectro sustituye al preset y puedes cambiar de preset sin perderla.
 
-Todo el audio se procesa en el equipo. Nada se sube a internet. Sin dependencias npm ni compilación.
+Todo el audio se procesa en el equipo. Nada de audio ni de archivos se sube a internet. La copia web puede enviar **métricas anónimas de uso** solo si quien la abre lo acepta de forma expresa (ver [Datos de uso](#datos-de-uso-opt-in)); la copia que se vende en ZIP no tiene ni un solo Endpoint de red y no reporta nada. Sin dependencias npm ni compilación.
+
+## Datos de uso (opt-in)
+
+La versión web guarda en el equipo un registro local de uso (máximo 400 eventos) y, si la persona pulsa **Compartir datos de uso**, envía eventos anónimos a la función del sitio para que el dueño pueda ver cómo se usa la app y mejorarla. El identificador es un UUID aleatorio por navegador: no hay cuentas, ni correos, ni nombres de archivo, ni audio, ni rutas de archivos.
+
+Se registra: apertura de la app, aceptación del consentimiento, demo, pistas cargadas, uso de referencia propia, cada master (LUFS de entrada y salida, true peak, LRA, reducción del limitador, duck de kick, glue, desviación antes y después, duración) y cada descarga (WAV 16/24, informe, ZIP). Cada visitante puede **descargar sus datos** (ZIP con JSON y CSV) y **borrarlos** (se borran del servidor y del equipo, y se genera un identificador nuevo).
+
+El dueño extrae la base con la ruta autenticada `GET /functions/v1/app/api/usage/export` (JSON, `?format=csv` para CSV, `?limit=` hasta 1000 filas y `?before=<ISO>` para paginar). Sin sesión de propietario la ruta responde **403**. Para volcar los datos a disco y resumirlos:
+
+```
+node scripts/usage-summary.mjs ../dist/uso/export-uso.json --out ../dist/uso/resumen-uso.json
+```
+
+El resumen trae eventos totales, visitantes únicos, reparto por evento, preset, navegador, sistema, exportaciones, errores, medias de mastering (LUFS in/out, desviación antes y después, reducción, duck de kick, glue, true peak, duración) y el reparto diario.
 
 ## Interfaz
 
@@ -91,7 +105,7 @@ Cruce externo con FFmpeg `ebur128=peak=true` sobre los WAV 24 bits exportados: *
 npm test
 ```
 
-**24/24 en verde**, ~11 s, con `node:test`. Incluyen FFT contra DFT directa, LUFS y true peak contra FFmpeg `ebur128`, WAV 24 bits ida y vuelta, corrección por referencia, glue, limitador, subgraves M/S, tres presets normalizados y distintos, corrección de perfil medida con cinco etapas, separación kick/808 con kick intacto, flujo rap automático completo con verificación externa del WAV exportado, nivel común de varias pistas, objetivo común que baja cuando una pista no aguanta el nivel y ZIP de lote válido (firmas, CRC, nombres y contenido). Si FFmpeg no está en la ruta esperada, las pruebas que lo usan se omiten y el resto corre igual.
+**27/27 en verde**, ~12 s, con `node:test`. Incluyen FFT contra DFT directa, LUFS y true peak contra FFmpeg `ebur128`, WAV 24 bits ida y vuelta, corrección por referencia, glue, limitador, subgraves M/S, tres presets normalizados y distintos, corrección de perfil medida con cinco etapas, separación kick/808 con kick intacto, flujo rap automático completo con verificación externa del WAV exportado, nivel común de varias pistas, objetivo común que baja cuando una pista no aguanta el nivel, ZIP de lote válido (firmas, CRC, nombres y contenido) y resumen de la base de uso (conteo, desgloses, medias de mastering y lista vacía). Si FFmpeg no está en la ruta esperada, las pruebas que lo usan se omiten y el resto corre igual.
 
 ## Estructura
 
@@ -118,13 +132,16 @@ Cada archivo tiene una responsabilidad única y depende solo de las capas inferi
 | `js/app/media.js` | Carga, decodificación, referencia, demo y reinicio. |
 | `js/app/files.js` | Descarga de blobs y exportación WAV. |
 | `js/app/report.js` | Informes JSON y ZIP del lote. |
+| `js/app/telemetry.js` | Registro local de uso, consentimiento, envío anónimo, descarga y borrado de los datos del visitante. |
 | `js/app/main.js` | Enlace de eventos y arranque. |
 | `js/app/hero.js` | Hero decorativo: trazado espectral generado en el navegador y control de ambiente. |
-| `js/zip.js` | Escritor ZIP sin compresión y sin dependencias (CRC32, cabeceras locales y centrales, EOCD) para el lote. |
+| `js/zip.js` | Escritor ZIP sin compresión y sin dependencias (CRC32, cabeceras locales y centrales, EOCD) para el lote y para los datos de uso. |
 | `fonts/` | Manrope, Space Grotesk e IBM Plex Mono en woff2 con sus licencias OFL; se sirven en local. |
-| `index.html`, `styles.css` | Interfaz en español: hero, pasos, carga, elección de preset, progreso, resultado con lista del lote y vista Análisis y verificaciones. |
+| `index.html`, `styles.css` | Interfaz en español: hero, pasos, carga, elección de preset, progreso, resultado con lista del lote, vista Análisis y verificaciones y panel de datos de uso. |
 | `server.mjs` | Servidor estático local en el puerto 8787 con guarda de traversal. |
-| `tests/dsp.test.mjs`, `tests/zip.test.mjs` | Verificación numérica, de flujo completo, nivel común y ZIP. |
+| `scripts/package.mjs` | Empaquetador sin dependencias: agrupa los módulos ES en un HTML de un archivo y borra el recolector de datos de uso del paquete comercial. |
+| `scripts/usage-summary.mjs` | Resumen de la base de datos de uso (conteos, desgloses y medias de mastering) a partir de una exportación. |
+| `tests/dsp.test.mjs`, `tests/zip.test.mjs`, `tests/usage-summary.test.mjs` | Verificación numérica, de flujo completo, nivel común, ZIP y resumen de uso. |
 
 ## Alcance
 

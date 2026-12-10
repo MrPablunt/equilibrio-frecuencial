@@ -13,6 +13,13 @@ REQUISITOS
 - El audio se procesa en tu equipo. No se sube a internet.
 - Funciona sin conexión: las tipografías van incluidas en la carpeta fonts/.
 
+DATOS
+Esta copia no tiene ningún servidor de métricas: no envía nada a internet,
+ni datos de uso, ni archivos, ni información personal. Todo el trabajo ocurre
+en tu equipo. La única versión con métricas anónimas opt-in es la web pública,
+y cada visitante puede aceptarlas, descargarlas o borrarlas desde la propia
+app.
+
 INTERFAZ
 Pantalla inicial con hero, pasos (cargar, elegir carácter, revisar master),
 panel de carga y la cadena de mastering. En el resultado verás las métricas,

@@ -4,6 +4,7 @@ import { fmtNum, fmtSigned, presetName, round1, tick } from './format.js';
 import { renderResult, setNotice, setStage, showOnly, updatePresetButtons } from './ui.js';
 import { drawSpectrum } from './spectrum.js';
 import { stopPlayback } from './playback.js';
+import { track } from './telemetry.js';
 
 export async function choosePreset(id) {
   if (state.busy || !state.tracks.length || !dsp.PRESETS[id]) return;
@@ -45,6 +46,7 @@ export function selectBatchEntry(index, rerender = true) {
 export async function processTracks() {
   if (!state.tracks.length || !state.preset) return;
   const runId = ++state.runId;
+  const startedAt = performance.now();
   stopPlayback();
   state.processed = null;
   state.batch = null;
@@ -182,8 +184,31 @@ export async function processTracks() {
     showOnly('result');
     renderResult();
     requestAnimationFrame(drawSpectrum);
+    const measured = entries.map((entry) => entry.processed);
+    track('master_run', {
+      preset: state.preset,
+      source: state.reference ? 'reference' : 'preset',
+      tracks: count,
+      batch: count > 1,
+      data: {
+        lufs_in: state.track.analysis.lufs,
+        lufs_out: state.batch.appliedLufs,
+        tp_out: state.processed.analysis.truePeak,
+        lra_out: state.processed.analysis.lra,
+        max_gr_db: Math.max(...measured.map((p) => p.limiter?.maxGrDb ?? 0)),
+        kick_duck_db: Math.max(...measured.map((p) => p.kick?.maxDuck ?? 0)),
+        glue_gr_db: Math.max(...measured.map((p) => p.glue?.maxGr ?? 0)),
+        adapted: measured.some((p) => p.adapted),
+        deviation_before: state.processed.correction.rmsBefore,
+        deviation_after: state.processed.correctionAfter.rmsBefore,
+        shared_target: state.batch.sharedTarget,
+        spread: state.batch.spread,
+        duration_ms: Math.round(performance.now() - startedAt),
+      },
+    });
     setNotice('');
   } catch (error) {
+    track('error', { error_kind: 'process' });
     console.error(error);
     state.busy = false;
     showOnly('drop');

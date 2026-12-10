@@ -1,9 +1,10 @@
 import * as dsp from '../dsp.js';
 import { buildZip } from '../zip.js';
-import { RAP, state } from './state.js';
+import { APP_VERSION, RAP, state } from './state.js';
 import { baseName, presetName } from './format.js';
 import { buildChecks, setNotice } from './ui.js';
 import { downloadBlob } from './files.js';
+import { track } from './telemetry.js';
 
 const APP_INFO = {
   app: 'TBT Mastering Bot',
@@ -66,7 +67,7 @@ function batchReport() {
   const first = batch.entries[0].processed;
   return {
     app: APP_INFO.app,
-    version: '1.3.0',
+    version: APP_VERSION,
     generatedAt: new Date().toISOString(),
     engine: APP_INFO.engine,
     mode: 'batch',
@@ -104,6 +105,7 @@ export function exportBatchJson() {
     `tbt-lote-${state.batch.entries.length}-pistas.json`,
   );
   setNotice(`Descargado ${filename}.`);
+  track('export', { export_kind: 'batch_json', tracks: state.batch.entries.length, batch: true });
 }
 
 export function exportBatchZip() {
@@ -127,8 +129,10 @@ export function exportBatchZip() {
     const blob = buildZip(files);
     const filename = downloadBlob(blob, `tbt-lote-${batch.entries.length}-pistas.zip`);
     setNotice(`Descargado ${filename} (${megabytes.toFixed(1)} MB de audio + informe).`);
+    track('export', { export_kind: 'zip', tracks: batch.entries.length, batch: true });
   } catch (error) {
     console.error(error);
+    track('error', { error_kind: 'export_zip' });
     setNotice(`No se pudo generar el ZIP: ${error.message}`, 'error');
   }
 }
@@ -138,7 +142,7 @@ export function exportReport() {
   if (!p) return;
   const report = {
     app: APP_INFO.app,
-    version: '1.3.0',
+    version: APP_VERSION,
     generatedAt: new Date().toISOString(),
     engine: APP_INFO.engine,
     batch: state.batch && state.batch.entries.length > 1 ? {
@@ -208,4 +212,5 @@ export function exportReport() {
     `${baseName(state.track.name)}-informe.json`,
   );
   setNotice(`Descargado ${filename}.`);
+  track('export', { export_kind: 'json' });
 }

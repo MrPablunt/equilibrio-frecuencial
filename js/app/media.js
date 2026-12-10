@@ -4,6 +4,7 @@ import { $, tick } from './format.js';
 import { setNotice, setStage, showOnly, showPresetStep, updatePresetButtons } from './ui.js';
 import { ensureContext, stopPlayback } from './playback.js';
 import { processTracks } from './processing.js';
+import { track } from './telemetry.js';
 
 async function readAudioFile(file) {
   const arrayBuffer = await file.arrayBuffer();
@@ -56,6 +57,7 @@ export async function loadTrackFiles(fileList) {
   }
   if (!tracks.length) {
     showOnly('drop');
+    track('error', { error_kind: 'load' });
     setNotice('No se pudo leer ninguna pista. Prueba WAV, AIFF, FLAC, MP3 u OGG compatibles con el navegador.', 'error');
     return;
   }
@@ -71,6 +73,7 @@ export async function loadTrackFiles(fileList) {
   if (failed.length) notes.push(`No se pudieron leer ${failed.length}: ${failed.slice(0, 3).join(', ')}${failed.length > 3 ? '…' : ''}.`);
   if (multichannel) notes.push('Los archivos con más de dos canales se reducen a los dos primeros.');
   setNotice(notes.join(' '));
+  track('files_loaded', { tracks: tracks.length, batch: tracks.length > 1 });
   stopPlayback();
   showPresetStep();
 }
@@ -86,12 +89,20 @@ export async function loadReferenceFile(file) {
     $('refInfo').textContent = `Referencia: ${data.name}`;
     $('clearRef').hidden = false;
     state.targetSource = 'reference';
+    track('reference_used', {
+      data: {
+        sample_rate: data.sampleRate,
+        channels: data.channels.length,
+        duration: Math.round((data.duration ?? 0) * 10) / 10,
+      },
+    });
     if (state.track && state.preset) await processTracks();
     else if (state.track) { stopPlayback(); showPresetStep(); }
     else showOnly('drop');
   } catch (error) {
     console.error(error);
     state.reference = null;
+    track('error', { error_kind: 'reference' });
     $('refInfo').textContent = '';
     $('clearRef').hidden = true;
     if (state.track && state.preset) await processTracks();
@@ -131,9 +142,11 @@ export async function loadDemo() {
     state.processed = null;
     stopPlayback();
     showPresetStep();
+    track('demo_run', { tracks: 1, batch: false });
     setNotice('Demo lista: elige Grave, Clara o Brillo y la app masteriza.');
   } catch (error) {
     console.error(error);
+    track('error', { error_kind: 'demo' });
     showOnly('drop');
     setNotice(`No se pudo generar la demo: ${error.message}`, 'error');
   }

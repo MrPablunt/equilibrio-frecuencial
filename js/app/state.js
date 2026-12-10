@@ -1,3 +1,5 @@
+export const APP_VERSION = '1.0.0';
+
 export const RAP = {
   requestedLufs: -9.5,
   fallbackTargets: [-10, -10.5, -11, -11.5, -12, -12.5],

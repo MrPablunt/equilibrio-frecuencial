@@ -34,3 +34,11 @@ La carpeta fonts/ incluye Manrope, Space Grotesk e IBM Plex Mono bajo la
 licencia SIL Open Font License 1.1, incluida junto a cada archivo. El
 comprador puede usarlas, incrustarlas y venderlas; no puede usar los nombres
 "Manrope", "Space Grotesk" ni "IBM Plex Mono" como marca propia.
+
+7. Datos y privacidad.
+La copia que se entrega bajo esta licencia funciona íntegramente en el equipo
+del comprador: no incluye servidor de métricas, no transmite datos de uso,
+archivos de audio, nombres de archivo ni información personal, y puede usarse
+sin conexión. La aplicación web publicada por el titular es la única que
+ofrece métricas anónimas de uso, siempre bajo consentimiento expreso del
+visitante y con opciones para descargarlas o borrarlas.

@@ -2,6 +2,7 @@ import * as dsp from '../dsp.js';
 import { state } from './state.js';
 import { baseName } from './format.js';
 import { setNotice } from './ui.js';
+import { track } from './telemetry.js';
 
 export function downloadBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
@@ -24,4 +25,5 @@ export function exportWav(bitDepth) {
     `${baseName(state.track.name)}-master-${bitDepth}bit.wav`,
   );
   setNotice(`Descargado ${filename} (${(buffer.byteLength / 1048576).toFixed(1)} MB).`);
+  track('export', { export_kind: `wav${bitDepth}` });
 }
