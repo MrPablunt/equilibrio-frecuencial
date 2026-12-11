@@ -126,6 +126,8 @@ function stripPublicLinks(html) {
             <span class="repo-tag">Sin Node.js</span>
           </div>`);
   out = out.replace(/\s*<a href="https:\/\/github\.com\/MrPablunt\/[^"]*"[^>]*>Repositorio<\/a>\s*<span aria-hidden="true">·<\/span>/, '');
+  // La copia vendida no enlaza al repositorio: se quitan todos los anclas al codigo publico.
+  out = out.replace(/\s*<a [^>]*href="https:\/\/github\.com\/MrPablunt\/[^"]*"[^>]*>[\s\S]*?<\/a>/g, '');
   // La copia vendida no habla con ningun servidor: se quita el endpoint de datos de uso.
   out = out.replace(/\s*<script>window\.TBT_USAGE_ENDPOINT[^<]*<\/script>/, '');
   if (out.includes('TBT_USAGE_ENDPOINT') || out.includes('/functions/v1/app')) {
@@ -196,7 +198,7 @@ await writeFile(join(pkgDir, 'iniciar.sh'),
   '#!/bin/sh\ncd "$(dirname "$0")"\nif command -v xdg-open >/dev/null 2>&1; then xdg-open "TBT-Mastering-Bot.html"; else echo "Abre TBT-Mastering-Bot.html en el navegador."; fi\n',
   'utf8');
 
-const readme = `TBT MASTERING BOT ${VERSION}
+const readme = `TBT MASTERING BOT
 Master automático de rap
 
 QUÉ ES
