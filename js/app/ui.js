@@ -68,15 +68,15 @@ export function showPresetStep() {
     const names = state.tracks.slice(0, 3).map((t) => t.name).join(' · ');
     $('presetTrack').textContent = `${count} canciones · ${clock}${count > 3 ? ` · ${names}…` : ` · ${names}`}${state.reference ? ` · referencia ${state.reference.name}` : ''}`;
     $('presetLead').textContent = state.reference
-      ? `La referencia define el objetivo tonal de las ${count} pistas; el preset elige cuánto se separa el kick del sub. Todas quedan al mismo nivel.`
-      : `Cada pista se analiza y equilibra por separado; después todas se nivelan al mismo LUFS, al más exigente que ninguna fuerce el limitador.`;
+      ? `La referencia define el objetivo tonal de las ${count} pistas y todas quedan al mismo nivel.`
+      : 'Cada pista se equilibra por separado y todas quedan al mismo nivel.';
   } else {
     const t = state.tracks[0];
     const ch = t.channels.length;
     const dur = Number.isFinite(t.duration) ? `${t.duration.toFixed(1)} s` : '';
     $('presetTrack').textContent = `${t.name} · ${ch} canal(es)${dur ? ` · ${dur}` : ''}${state.reference ? ` · referencia ${state.reference.name}` : ''}`;
     $('presetLead').textContent = state.reference
-      ? 'La referencia define el objetivo tonal; el preset elige cuánto se separa el kick del sub en el golpe.'
+      ? 'La referencia define el objetivo tonal; el preset separa el kick del sub en el golpe.'
       : 'Los tres presets reservan el golpe del kick frente al bajo y buscan el nivel estable sin clipping.';
   }
   showOnly('preset');

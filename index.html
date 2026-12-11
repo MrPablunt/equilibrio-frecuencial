@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TBT Mastering Bot · Master automático de rap</title>
-  <meta name="description" content="Master automático de rap en el navegador. Carga una o varias pistas; la app analiza, corrige, nivela y masteriza.">
+  <meta name="description" content="Master automático de rap en el navegador. Carga una o varias pistas, elige el carácter y descarga el master medido.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
   <meta name="theme-color" content="#05070d">
@@ -12,7 +12,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="TBT Mastering Bot">
   <meta property="og:title" content="TBT Mastering Bot · Master automático de rap">
-  <meta property="og:description" content="Master automático de rap en el navegador: análisis por tercios de octava, corrección contra preset o tu referencia, kick y 808 separados, cadena EQ → M/S → glue → saturación → limitador. Todo se procesa en tu equipo.">
+  <meta property="og:description" content="Master automático de rap en el navegador: análisis, corrección contra preset o tu referencia, kick y 808 separados. Todo se procesa en tu equipo.">
   <meta name="twitter:card" content="summary">
 </head>
 <body>
@@ -35,14 +35,13 @@
         <h1>TBT Mastering Bot</h1>
       </div>
       <div class="masthead-actions">
-        <span class="mode-pill"><span class="mode-dot" aria-hidden="true"></span> En tu navegador</span>
         <a class="control" href="https://github.com/MrPablunt/equilibrio-frecuencial" target="_blank" rel="noreferrer">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="17" height="17" aria-hidden="true"><path d="m8 8-4 4 4 4m8-8 4 4-4 4m-2-11-4 14" /></svg>
           <span class="hide-sm">Código</span>
         </a>
         <button id="methodBtn" class="control" type="button" aria-controls="view-method" aria-expanded="false">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="17" height="17" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v17H6a2 2 0 0 1 0-4h13M8 7h7m-7 4h5" /></svg>
-          <span>Análisis<span class="hide-sm"> y verificaciones</span></span>
+          <span>Análisis</span>
         </button>
       </div>
     </div>
@@ -52,9 +51,8 @@
     <section class="view" id="view-home">
       <div class="hero-surface" id="intro">
         <div class="hero-copy">
-          <p class="eyebrow accent"><span class="rule" aria-hidden="true"></span> Estudio de mastering <span class="dim">/</span> rap</p>
           <h2 class="hero-title">El peso del <span class="hero-title-accent">sonido.</span></h2>
-          <p class="lead">Carga una o varias pistas: la app analiza el balance por tercios de octava, corrige contra el preset o tu referencia, separa el kick del 808 y devuelve el master con su medición. Todo ocurre en tu equipo.</p>
+          <p class="lead">Master automático de rap: carga tus pistas, elige el carácter y descarga el master medido. Todo se procesa en tu equipo.</p>
         </div>
         <div class="spectral-art" aria-hidden="true">
           <svg viewBox="0 0 540 310" fill="none" class="spectral-svg" role="presentation">
@@ -111,15 +109,13 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="19" height="19"><path d="M12 16V4m-5 5 5-5 5 5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" /></svg>
             </span>
             <p class="drop-title">Arrastra tus pistas aquí</p>
-            <p class="lead">Una o varias canciones: la app equilibra cada una y las deja al mismo nivel. Después eliges Grave, Clara o Brillo.</p>
             <span class="control control-primary">Elegir archivos
               <span class="control-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="17" height="17"><path d="M4 12h15m-6-6 6 6-6 6" /></svg></span>
             </span>
-            <p class="tiny">WAV, AIFF, FLAC, MP3 u OGG · lote nivelado a un LUFS común · todo se procesa en tu equipo</p>
+            <p class="tiny">WAV, AIFF, FLAC, MP3 u OGG</p>
           </div>
 
           <div class="preset-step" id="presetStep" hidden>
-            <p class="eyebrow accent">Paso 2 de 3</p>
             <h3 class="block-title">Elige el carácter</h3>
             <p class="lead" id="presetLead">Los tres presets reservan el golpe del kick frente al bajo y buscan el nivel estable sin clipping.</p>
             <div class="presets" role="group" aria-label="Carácter del master">
@@ -144,7 +140,6 @@
           </div>
 
           <div class="processing" id="processing" hidden>
-            <p class="eyebrow accent">Trabajando</p>
             <h3 class="block-title" id="processTitle">Analizando…</h3>
             <div class="progress" aria-hidden="true"><div id="progressBar"></div></div>
             <p class="tiny" id="progressLabel">—</p>
@@ -226,31 +221,9 @@
               <div class="table-wrap">
                 <table class="detail"><tbody id="resultDetails"></tbody></table>
               </div>
-              <p class="tiny">Medición propia: LUFS según ITU-R BS.1770-4, LRA según EBU Tech 3342 y true peak por sobremuestreo 4×. No sustituyen un medidor certificado.</p>
             </details>
           </div>
         </section>
-
-        <aside class="instrument" aria-labelledby="chainTitle">
-          <div class="instrument-head">
-            <h3 id="chainTitle" class="instrument-title">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="17" height="17" aria-hidden="true"><path d="M5 4v6m0 4v6m7-16v10m0 4v2m7-16v2m0 4v10M2 10h6m1 4h6m1-8h6" /></svg>
-              Cadena de mastering
-            </h3>
-            <p class="instrument-sub">Cinco pasos de la cadena, en orden.</p>
-          </div>
-          <ol class="chain">
-            <li><span class="chain-index" aria-hidden="true">01</span><b>EQ</b><span>Residuos fuera de 20 Hz–20 kHz y corrección medida.</span></li>
-            <li><span class="chain-index" aria-hidden="true">02</span><b>Campo estéreo</b><span>Subgraves en mono con trabajo M/S.</span></li>
-            <li><span class="chain-index" aria-hidden="true">03</span><b>Dinámica</b><span>Glue 3:1 con 2–4 dB de reducción.</span></li>
-            <li><span class="chain-index" aria-hidden="true">04</span><b>Color</b><span>Saturación paralela, ligera.</span></li>
-            <li><span class="chain-index" aria-hidden="true">05</span><b>Limitador</b><span>True peak −1 dBTP y objetivo de LUFS.</span></li>
-          </ol>
-          <div class="measure-note">
-            <p class="tiny"><b>Qué se mide</b></p>
-            <p class="tiny">LUFS (BS.1770-4), LRA (EBU Tech 3342), true peak por sobremuestreo 4×, clipping, offset DC, correlación y graves en el side.</p>
-          </div>
-        </aside>
       </div>
 
       <div class="toolbar instrument">
@@ -259,15 +232,10 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="16" height="16" aria-hidden="true"><path d="m8 5 12 7-12 7V5Z" /></svg>
             Probar con demo
           </button>
-          <span class="toolbar-note">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="15" height="15" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3M6 10h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2Zm6 4v3" /></svg>
-            Procesamiento local
-          </span>
         </div>
         <div class="toolbar-right">
-          <span class="toolbar-note">¿Usar una pista como referencia tonal?</span>
           <button id="refBtn" class="control" type="button">
-            Añadir referencia
+            Usar una referencia
             <span class="control-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><path d="M4 12h15m-6-6 6 6-6 6" /></svg></span>
           </button>
           <input id="refFile" type="file" accept="audio/*,.wav,.aif,.aiff,.flac,.mp3,.ogg" hidden>
@@ -277,110 +245,29 @@
       </div>
 
       <div id="notice" class="notice" role="status" hidden></div>
-
-      <div class="features" id="features">
-        <div class="feature">
-          <span class="brand-emblem emblem-sm" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><path d="M5 4v6m0 4v6m7-16v10m0 4v2m7-16v2m0 4v10M2 10h6m1 4h6m1-8h6" /></svg></span>
-          <div><p class="feature-title">Corrección tonal</p><p class="tiny">Ecualización según tu preset o tu propia referencia.</p></div>
-        </div>
-        <div class="feature">
-          <span class="brand-emblem emblem-sm" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5m-18 5 9 5 9-5" /></svg></span>
-          <div><p class="feature-title">Lotes nivelados</p><p class="tiny">Un nivel común medido para todas tus pistas.</p></div>
-        </div>
-        <div class="feature">
-          <span class="brand-emblem emblem-sm" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><path d="M7 10V7a5 5 0 0 1 10 0v3M6 10h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2Zm6 4v3" /></svg></span>
-          <div><p class="feature-title">Privacidad por diseño</p><p class="tiny">Tu audio no sale del navegador ni sube a internet.</p></div>
-        </div>
-      </div>
-
-      <section class="repo" aria-labelledby="repoTitle">
-        <div class="repo-head">
-          <p class="eyebrow accent"><span class="rule" aria-hidden="true"></span> Repositorio</p>
-          <h2 class="block-title" id="repoTitle">TBT Mastering Bot 1.0.0</h2>
-          <p class="lead">Aplicación de una sola página, sin dependencias ni compilación: HTML, CSS y JavaScript con el motor DSP propio. El audio se procesa en el navegador y nunca sale del equipo.</p>
-        </div>
-        <div class="repo-grid">
-          <a class="repo-card" href="https://github.com/MrPablunt/equilibrio-frecuencial" target="_blank" rel="noreferrer">
-            <span class="repo-label">Código fuente</span>
-            <span class="repo-desc">HTML, CSS y JavaScript sin dependencias de npm.</span>
-            <span class="repo-tag">Repositorio en GitHub</span>
-          </a>
-          <div class="repo-card">
-            <span class="repo-label">Ejecutar en local</span>
-            <span class="repo-desc">Con Node.js 20 o superior, en Windows, macOS o Linux.</span>
-            <span class="repo-tag">npm start → localhost:8787</span>
-          </div>
-          <div class="repo-card">
-            <span class="repo-label">Pruebas</span>
-            <span class="repo-desc">Verificación numérica, flujo completo, nivel de lote y ZIP.</span>
-            <span class="repo-tag">npm test · 27/27 en verde</span>
-          </div>
-          <a class="repo-card" href="LICENCIA.txt">
-            <span class="repo-label">Licencia</span>
-            <span class="repo-desc">Uso comercial para el comprador; sin reventa ni redistribución del código.</span>
-            <span class="repo-tag">LICENCIA.txt</span>
-          </a>
-        </div>
-      </section>
-
-      <section class="repo" aria-labelledby="usageTitle">
-        <div class="repo-head">
-          <p class="eyebrow accent"><span class="rule" aria-hidden="true"></span> Datos de uso</p>
-          <h2 class="block-title" id="usageTitle">Ayúdame a mejorarla</h2>
-          <p class="lead" id="usageLead">La app guarda en este equipo una bitácora de uso que puedes exportar o borrar cuando quieras.</p>
-        </div>
-        <div class="repo-grid">
-          <div class="repo-card">
-            <span class="repo-label">Estado</span>
-            <span class="repo-desc" id="usageStatus">Registro local en este equipo.</span>
-            <span class="repo-tag">Sin audio, sin nombres de archivo</span>
-          </div>
-          <div class="repo-card">
-            <span class="repo-label">Qué se registra</span>
-            <span class="repo-desc">Preset usado, número de pistas, LUFS y true peak medidos, reducción del limitador, formato exportado y errores.</span>
-            <span class="repo-tag">Estadísticas, nunca la música</span>
-          </div>
-          <div class="repo-card">
-            <span class="repo-label">Qué no se registra</span>
-            <span class="repo-desc">Ni el audio, ni los nombres de los archivos, ni correos, ni datos personales. Solo métricas de cómo se usa la app.</span>
-            <span class="repo-tag">El audio nunca sale del equipo</span>
-          </div>
-          <div class="repo-card">
-            <span class="repo-label">Tus datos</span>
-            <span class="repo-desc">Descarga la bitácora completa en JSON y CSV, o bórrala de este equipo y del sitio cuando quieras.</span>
-            <span class="repo-tag">Botones abajo</span>
-          </div>
-        </div>
-        <div class="repo-actions">
-          <button id="usageToggle" class="control control-primary" type="button" aria-pressed="false">Compartir datos de uso</button>
-          <button id="usageExport" class="control" type="button">Descargar mis datos</button>
-          <button id="usageDelete" class="control ghost" type="button">Borrar mis datos</button>
-        </div>
-      </section>
     </section>
 
     <section class="view" id="view-method" hidden>
       <article class="method instrument">
         <div class="method-head">
-          <h2 class="block-title">Análisis y verificaciones</h2>
+          <h2 class="block-title">Análisis</h2>
           <button id="backBtn" class="link-btn" type="button">Volver</button>
         </div>
 
-        <h3>Qué hace el motor</h3>
-        <p>La app analiza la pista por tercios de octava, mide su balance frente al objetivo, corrige solo el desvío medido y entrega el master con su medición. No hay controles que ajustar: el objetivo sale del preset elegido o de tu propia referencia.</p>
-        <p>El análisis usa FFT propia (radix-2, ventana Hann), estimación de Welch sobre bandas de un tercio de octava y loudness conforme a ITU-R BS.1770-4, con LRA según EBU Tech 3342 y true peak por sobremuestreo 4×.</p>
+        <h3>Qué hace</h3>
+        <p>Analiza la pista por tercios de octava, mide su balance frente al objetivo, corrige solo el desvío medido y entrega el master con su medición. No hay controles que ajustar: el objetivo sale del preset elegido o de tu propia referencia.</p>
 
-        <h3>Cadena de mastering en 5 pasos</h3>
+        <h3>Cadena de mastering</h3>
         <ol class="chain-list">
-          <li><strong>EQ:</strong> retirar residuos por debajo de 20 Hz y por encima de 20 kHz; corrección aditiva/sustractiva; inclinación de carácter sin romper el balance.</li>
+          <li><strong>EQ:</strong> residuos fuera de 20 Hz–20 kHz y corrección medida.</li>
           <li><strong>Campo estéreo:</strong> subgraves en mono y trabajo M/S.</li>
-          <li><strong>Dinámica:</strong> compresor glue con ataque alto, release bajo, ratio 3:1 y 2–4 dB de reducción.</li>
+          <li><strong>Dinámica:</strong> compresor glue 3:1 con 2–4 dB de reducción.</li>
           <li><strong>Color:</strong> saturación paralela, ligera.</li>
-          <li><strong>Limitador:</strong> último, con true peak, techo −1 dBTP y objetivo de LUFS.</li>
+          <li><strong>Limitador:</strong> true peak a −1 dBTP y objetivo de LUFS.</li>
         </ol>
 
-        <h3>Tres presets propios</h3>
-        <p>Para que cargar una pista y elegir baste, la app declara tres presets propios —<strong>Grave</strong>, <strong>Clara</strong> y <strong>Brillo</strong>— que se usan como curva objetivo. Si cargas una referencia, su espectro sustituye al preset.</p>
+        <h3>Presets</h3>
+        <p>Grave, Clara y Brillo son presets propios de la app. Si cargas una referencia, su espectro sustituye al preset.</p>
         <div class="table-wrap">
           <table class="method-table">
             <thead><tr><th>Preset</th><th>Carácter</th><th>Inclinación propia</th><th>Curva objetivo (40 Hz · 80 Hz · 3 kHz · 12,5 kHz)</th></tr></thead>
@@ -391,26 +278,15 @@
             </tbody>
           </table>
         </div>
-        <p>La base rap es común: graves dominantes, medios controlados y aire abierto. Las bandas se expresan relativas a la potencia total y cada curva suma potencia 1. Sobre esa base, el preset inclina el carácter; la corrección solo cubre el desvío medido, con cinco etapas y topes conservadores:</p>
-        <div class="table-wrap">
-          <table class="method-table">
-            <thead><tr><th>Etapa</th><th>Filtro</th><th>Ventana de análisis</th><th>Tope</th></tr></thead>
-            <tbody>
-              <tr><td>Sub</td><td>Shelf 50 Hz, Q 1</td><td>25–60 Hz</td><td>±4,5 dB</td></tr>
-              <tr><td>Kick</td><td>Campana 90 Hz, Q 1,1</td><td>60–140 Hz</td><td>±2,5 dB</td></tr>
-              <tr><td>Barro</td><td>Campana 300 Hz, Q 0,9</td><td>180–500 Hz</td><td>±3,5 dB</td></tr>
-              <tr><td>Presencia</td><td>Campana 3 kHz, Q 0,8</td><td>1,8–5 kHz</td><td>±3 dB</td></tr>
-              <tr><td>Aire</td><td>Shelf 10 kHz, Q 1</td><td>7–16 kHz</td><td>±3,5 dB</td></tr>
-            </tbody>
-          </table>
-        </div>
 
-        <h3>Lote: varias canciones al mismo nivel</h3>
-        <p>Cada pista del lote se analiza y corrige por separado, con su propio EQ, su corte kick/808 y su glue. No se promedia el procesado ni se copia de una canción a otra. Solo se comparte el nivel final: para cada pista se busca el objetivo más alto que alcanza sin superar <strong>6 dB de reducción del limitador</strong> (desde −9,5 LUFS hacia abajo en pasos de 0,5 dB) y el objetivo del lote es el mínimo de esos objetivos estables. Si al medir la dispersión supera <strong>0,2 LU</strong>, el objetivo baja en pasos de 0,1 LU hasta igualar o dejar de mejorar; si una pista no alcanza el objetivo exacto, se informa la dispersión real.</p>
-        <p>Prueba de la app con tres demos de 8, 7 y 9 s (partida −20,4, −19,1 y −19,9 LUFS, preset Grave): objetivo común −11,0 LUFS, medido <strong>−11,2 LUFS en las tres</strong> con dispersión <strong>0,02 LU</strong>, true peak −1,5 / −1,4 / −1,4 dBTP, limitador 5,6 dB en las tres, 0 muestras al techo y kick/808 a 2,5 dB. FFmpeg <code>ebur128</code> sobre los WAV del ZIP dio −11,1 LUFS en las tres y picos −1,5 / −1,4 / −1,4 dBFS. El ZIP incluye los WAV 24 bits y <code>lote-informe.json</code>; esta política de lote es propia de la app.</p>
+        <h3>Kick y 808</h3>
+        <p>Cuando el kick golpea, la app aparta temporalmente el sub del 808 para que el ataque no se enmascare. El corte es fijo y solo cambia la mezcla, así que el cuerpo del kick queda intacto y el hueco se abre en el sub.</p>
+
+        <h3>Lote</h3>
+        <p>Cada pista se analiza y corrige por separado, con su propio EQ, su corte kick/808 y su glue. Solo se comparte el nivel final: el objetivo del lote es el más alto que alcanzan todas sin superar 6 dB de reducción del limitador, con una tolerancia de 0,2 LU.</p>
 
         <h3>Verificación medida</h3>
-        <p>Demo sintética determinista incluida en el repositorio: 12 s a 140 BPM con 808, kick, clap, hats, pad y capa vocal, con los graves realzados a propósito. La pista de partida mide <strong>−19,90 LUFS · −6,00 dBTP</strong> con crest de 13,9 dB, y su desviación inicial frente al preset es de 3,95 / 5,77 / 6,04 dB RMS (Grave / Clara / Brillo).</p>
+        <p>Demo sintética determinista de 12 s a 140 BPM (808, kick, clap, hats, pad y capa vocal), con los graves realzados a propósito: la pista de partida mide −19,90 LUFS · −6,00 dBTP con un crest de 13,9 dB.</p>
         <div class="table-wrap">
           <table class="method-table">
             <thead><tr><th>Preset</th><th>Corrección medida (sub · kick · barro · presencia · aire)</th><th>Glue</th><th>Kick / 808</th><th>Objetivo → aplicado</th><th>True peak · LRA</th><th>Desviación final</th></tr></thead>
@@ -421,58 +297,27 @@
             </tbody>
           </table>
         </div>
-        <p>Los tres masters quedan con <strong>0 muestras al techo</strong>. La demo tiene un crest de 13,9 dB, así que llegar a −9,5 LUFS exigía más de 6 dB de reducción del limitador y la app bajó por pasos hasta −11 LUFS; Grave y Clara entregan −11,4 y −11,3 LUFS, y Brillo −11,5 porque su guardián de true peak recorta unos 0,5 dB para no superar −1,4 dBTP. El cruce externo con FFmpeg <code>ebur128=peak=true</code> sobre los WAV 24 bits exportados da <strong>Grave −11,3 LUFS · −1,4 dBTP</strong>, <strong>Clara −11,3 · −1,1</strong> y <strong>Brillo −11,5 · −1,0</strong>: el LUFS coincide con el medidor propio dentro de 0,1 LU y el true peak externo queda entre 0,0 y 0,4 dB por encima del estimador de 4×, nunca por encima del techo de −1 dBTP.</p>
+        <p>Los tres masters quedan con 0 muestras al techo. El cruce externo con FFmpeg <code>ebur128</code> sobre los WAV 24 bits exportados coincide con el medidor propio dentro de 0,1 LU.</p>
 
-        <h3>Kick y 808 sin taparse</h3>
-        <p>Cuando el kick golpea, la app aparta temporalmente el sub del 808 para que el ataque no se enmascare: detecta golpes en la banda de 60–130 Hz con envolventes rápida (2/60 ms) y lenta (25/450 ms), muestrea cada 2 ms y dispara con umbral relativo p90 y un refractario de 140 ms (retención + medio release). Sobre cada golpe aplica un corte fijo de campana a 45 Hz, Q 2, mezclado en seco/húmedo con 10 ms de antelación, 1,5 ms de ataque, 50 ms de retención y 90 ms de liberación. La profundidad es 2,5 dB en Grave, 3,5 dB en Clara y 3 dB en Brillo.</p>
-        <p>No se resta la banda del kick por filtrado: esa resta puede cancelar fase y subir el nivel del sub. El filtro es fijo y solo cambia la mezcla, así que no hay coeficientes variables ni cremallera en el ataque. El cuerpo del kick queda prácticamente intacto y el hueco se abre en el sub.</p>
-        <p>Objetivo de volumen: <strong>−9,5 LUFS</strong> con true peak a −1 dBTP. Si el material no permite ese volumen sin más de 6 dB de reducción del limitador, la app prueba objetivos en pasos de 0,5 dB y entrega el master más fuerte que se mantiene bajo ese límite, reportando el LUFS realmente medido. En la industria, el hip-hop suele masterizarse entre −10 y −8 LUFS; ese dato es contexto de industria.</p>
-        <p class="source-line">Contexto de loudness: <a href="https://mixmasterpro.io/articles/lufsexplained" target="_blank" rel="noreferrer">LUFS explicado (2025)</a> y <a href="https://www.roexaudio.com/blog/what-lufs-should-i-master-at" target="_blank" rel="noreferrer">objetivos por género</a>.</p>
-
-        <h3>Premaster y headroom</h3>
-        <p>Como referencia de premaster se toma un pico entre −3 y −6 dBFS: la app exporta a 24 bits, evita el clipping y verifica pico, clipping, offset DC, correlación mono, bit depth y graves en el side; si algo queda fuera de rango, lo avisa en el resultado.</p>
-        <p class="source-line">Referencias técnicas: ITU-R BS.1770-4, EBU Tech 3342 y el Audio EQ Cookbook de RBJ para los biquads.</p>
-
-        <h3>Qué implementa esta app y qué no</h3>
+        <h3>Qué incluye y qué no</h3>
         <div class="table-wrap">
           <table class="method-table">
             <thead><tr><th>Elemento</th><th>Estado</th><th>Detalle</th></tr></thead>
             <tbody>
               <tr><td>Análisis por tercios de octava y flujo automático</td><td class="ok-cell">Implementado</td><td>FFT propia, Welch, nivel relativo al total; sin controles manuales.</td></tr>
-              <tr><td>Corrección contra tres presets o referencia propia</td><td class="ok-cell">Implementado</td><td>Cinco etapas con ventana y tope más la inclinación de carácter; la referencia sustituye al preset.</td></tr>
-              <tr><td>Separación dinámica kick / 808</td><td class="ok-cell">Implementado</td><td>Corte 45 Hz Q 2 sobre el golpe, 10 ms de antelación y mezcla suave; el cuerpo del kick queda intacto.</td></tr>
-              <tr><td>HPF 20 Hz / LPF 20 kHz</td><td class="ok-cell">Implementado</td><td>Butterworth de 4.º orden.</td></tr>
-              <tr><td>Subgraves a mono (M/S)</td><td class="ok-cell">Implementado</td><td>HPF de 4.º orden en el side, crossover 120 Hz.</td></tr>
-              <tr><td>Compresor glue 3:1 y 2–4 dB</td><td class="ok-cell">Implementado</td><td>Umbral automático sobre la señal ya ecualizada.</td></tr>
-              <tr><td>Saturación y limitador final</td><td class="ok-cell">Implementado</td><td>True peak 4×, techo −1 dBTP y objetivo de LUFS adaptativo.</td></tr>
-              <tr><td>Lote nivelado y ZIP</td><td class="ok-cell">Implementado</td><td>Varias pistas con su propio EQ y kick, nivel común medido, tolerancia 0,2 LU y ZIP con WAV 24 bits más informe.</td></tr>
-              <tr><td>Curvas objetivo exactas por género</td><td class="no-cell">No incluidas</td><td>Grave, Clara y Brillo son presets declarados; la referencia propia define el objetivo real.</td></tr>
-              <tr><td>Compresión multibanda automática</td><td class="no-cell">No incluida</td><td>Esta versión usa glue más limitador en todo el material.</td></tr>
-              <tr><td>Controles manuales de cadena</td><td class="no-cell">No incluidos</td><td>Esta versión es de flujo único; la cadena se deriva del análisis.</td></tr>
+              <tr><td>Corrección contra tres presets o referencia propia</td><td class="ok-cell">Implementado</td><td>La referencia sustituye al preset.</td></tr>
+              <tr><td>Separación dinámica kick / 808</td><td class="ok-cell">Implementado</td><td>Corte fijo en 45 Hz sobre el golpe; el cuerpo del kick queda intacto.</td></tr>
+              <tr><td>HPF 20 Hz / LPF 20 kHz y subgraves a mono</td><td class="ok-cell">Implementado</td><td>Butterworth de 4.º orden y crossover M/S a 120 Hz.</td></tr>
+              <tr><td>Compresor glue 3:1, saturación y limitador final</td><td class="ok-cell">Implementado</td><td>True peak 4×, techo −1 dBTP y objetivo de LUFS adaptativo.</td></tr>
+              <tr><td>Lote nivelado y ZIP</td><td class="ok-cell">Implementado</td><td>WAV 24 bits más informe del lote.</td></tr>
+              <tr><td>Curvas objetivo exactas por género</td><td class="no-cell">No incluidas</td><td>Grave, Clara y Brillo son presets declarados; la referencia define el objetivo real.</td></tr>
+              <tr><td>Controles manuales de cadena</td><td class="no-cell">No incluidos</td><td>Flujo único: la cadena se deriva del análisis.</td></tr>
             </tbody>
           </table>
         </div>
 
-        <h3>Trazabilidad</h3>
-        <div class="table-wrap">
-          <table class="method-table">
-            <thead><tr><th>Documentado</th><th>Código</th><th>Prueba</th></tr></thead>
-            <tbody>
-              <tr><td>Flujo único con objetivo de LUFS e informe</td><td>Flujo automático + objetivo adaptativo + informe</td><td>Flujo automático rap</td></tr>
-              <tr><td>Analizador de tercios de octava y referencia propia</td><td><code>thirdOctave</code>, <code>presetTargetBands</code>, <code>presetCharacterStages</code>, <code>suggestProfileCorrection</code></td><td>Tres presets y referencia</td></tr>
-              <tr><td>Kick sin enmascarar por el bajo</td><td><code>kickBassSeparate</code></td><td>Separación kick / 808</td></tr>
-              <tr><td>Cadena de 5 pasos</td><td><code>applyMasterChain</code></td><td>Flujo completo con ffmpeg</td></tr>
-              <tr><td>Glue 3:1, 2–4 dB</td><td><code>glueCompressor</code>, <code>estimateGlueThreshold</code></td><td>Compresor glue</td></tr>
-              <tr><td>Headroom −3/−6 dBFS y 24 bits</td><td>Chequeos y exportación</td><td>WAV 24 bits</td></tr>
-              <tr><td>Limitador final y true peak</td><td><code>masterToTarget</code> con objetivo adaptativo</td><td>Flujo automático rap</td></tr>
-              <tr><td>Lote a un nivel común</td><td><code>masterSetToCommonTarget</code>, <code>buildZip</code></td><td>Nivel común y ZIP del lote</td></tr>
-              <tr><td>Subgraves en mono</td><td><code>monoLows</code></td><td>Subgraves M/S</td></tr>
-            </tbody>
-          </table>
-        </div>
-
-        <h3>Alcance</h3>
-        <p>El audio se procesa íntegramente en el navegador: no hay envío a servidores, ni cuentas, ni almacenamiento externo. Cada master se entrega con su medición (LUFS integrado, LRA, true peak, clipping, correlación y graves en el side), el detalle de lo aplicado y un informe JSON reproducible.</p>
+        <h3>Medición</h3>
+        <p>LUFS según ITU-R BS.1770-4, LRA según EBU Tech 3342 y true peak por sobremuestreo 4×. Medición propia: no sustituye un medidor certificado.</p>
 
         <div class="callout">
           <strong>Límite honesto:</strong> Grave, Clara y Brillo son presets propios de la app, se declaran como tales y se sustituyen por tu referencia cuando la cargas. Las curvas objetivo exactas por género no están incluidas: la referencia define el objetivo real. No hay datos inventados.
@@ -481,15 +326,30 @@
     </section>
   </main>
 
-  <footer class="masthead footer">
-    <p>TBT Mastering Bot · Master automático de rap</p>
-    <p class="footer-links">
-      <a href="https://github.com/MrPablunt/equilibrio-frecuencial" target="_blank" rel="noreferrer">Repositorio</a>
-      <span aria-hidden="true">·</span>
-      <a href="LICENCIA.txt">Licencia</a>
-      <span aria-hidden="true">·</span>
-      <a href="LEEME-COMPRADOR.txt">Guía de uso</a>
-    </p>
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <p class="footer-name">TBT Mastering Bot</p>
+        <p class="footer-note">Master automático de rap. El audio se procesa en tu equipo y nunca sale de tu navegador.</p>
+      </div>
+      <nav class="footer-links" aria-label="Enlaces">
+        <a href="https://github.com/MrPablunt/equilibrio-frecuencial" target="_blank" rel="noreferrer">Código</a>
+        <a href="LICENCIA.txt">Licencia</a>
+        <a href="LEEME-COMPRADOR.txt">Guía de uso</a>
+      </nav>
+    </div>
+    <details class="privacy">
+      <summary>Datos de uso</summary>
+      <div class="privacy-body">
+        <p class="tiny" id="usageLead"></p>
+        <p class="tiny" id="usageStatus"></p>
+        <div class="privacy-actions">
+          <button id="usageToggle" class="control" type="button" aria-pressed="false">Compartir datos de uso</button>
+          <button id="usageExport" class="control" type="button">Descargar mis datos</button>
+          <button id="usageDelete" class="control ghost" type="button">Borrar mis datos</button>
+        </div>
+      </div>
+    </details>
   </footer>
 
   <script>window.TBT_USAGE_ENDPOINT = '/functions/v1/app/api/usage';</script>

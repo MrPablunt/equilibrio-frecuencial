@@ -253,9 +253,12 @@ function renderStatus() {
     toggle.setAttribute('aria-pressed', shared ? 'true' : 'false');
   }
   if (lead) {
+    const base = 'Guarda en este equipo una bitácora de uso: preset, LUFS medidos, exportaciones y errores. Nunca el audio, ni los nombres de archivo, ni datos personales.';
     lead.textContent = !endpoint
-      ? 'La app guarda en este equipo una bitacora de uso que puedes exportar o borrar cuando quieras. Esta copia funciona sin conexion: nada sale de tu navegador.'
-      : 'La app guarda en este equipo una bitacora de uso que puedes exportar o borrar cuando quieras. Si compartes datos de uso, se envian solo estadisticas anonimas (preset, LUFS medidos, exportaciones y errores): nunca el audio, ni los nombres de archivo, ni datos personales.';
+      ? `${base} Nada sale de tu navegador.`
+      : shared
+        ? `${base} Ahora se envían al sitio para ayudar a mejorarla.`
+        : `${base} No se envía nada al sitio hasta que lo compartas.`;
   }
 }
 
