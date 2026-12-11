@@ -34,7 +34,7 @@ El resumen trae eventos totales, visitantes únicos, reparto por evento, preset,
 
 ## Despliegue en Vercel
 
-La interfaz se publica como sitio estático y **todo el mastering ocurre en el navegador**: no hay cómputo de audio en el servidor, así que el costo de servidor es **$0** con el plan gratuito. `vercel.json` fija el proyecto como estático (`framework: null`), sirve `index.html`, `styles.css`, `js/`, `fonts/` y `favicon.svg` y enruta `/functions/v1/app/api/usage` a la función de `api/`, que reenvía las métricas anónimas opt-in a la función del sitio principal. Ese reenvío es necesario porque la puerta de entrada del sitio solo acepta peticiones cuyo `Origin` sea el suyo.
+La interfaz se publica como sitio estático en **https://tbt-mastering-bot.vercel.app** y **todo el mastering ocurre en el navegador**: no hay cómputo de audio en el servidor, así que el costo de servidor es **$0** con el plan gratuito. El repositorio está conectado al proyecto de Vercel, así que cada `push` a `main` publica solo. `vercel.json` fija el proyecto como estático (`framework: null`), sirve `index.html`, `styles.css`, `js/`, `fonts/` y `favicon.svg` y enruta `/functions/v1/app/api/usage` a la función de `api/`, que reenvía las métricas anónimas opt-in a la función del sitio principal. Ese reenvío es necesario porque la puerta de entrada del sitio solo acepta peticiones cuyo `Origin` sea el suyo.
 
 ```
 npx vercel deploy --prod
