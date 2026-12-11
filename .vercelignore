@@ -1,0 +1,10 @@
+node_modules
+dist
+tests
+scripts
+.git
+.gitignore
+.vercel
+server.mjs
+iniciar.cmd
+*.log

@@ -32,6 +32,16 @@ node scripts/usage-summary.mjs export-uso.json --out resumen-uso.json
 
 El resumen trae eventos totales, visitantes únicos, reparto por evento, preset, navegador, sistema, exportaciones, errores, medias de mastering (LUFS in/out, desviación antes y después, reducción, duck de kick, glue, true peak, duración) y el reparto diario.
 
+## Despliegue en Vercel
+
+La interfaz se publica como sitio estático y **todo el mastering ocurre en el navegador**: no hay cómputo de audio en el servidor, así que el costo de servidor es **$0** con el plan gratuito. `vercel.json` fija el proyecto como estático (`framework: null`), sirve `index.html`, `styles.css`, `js/`, `fonts/` y `favicon.svg` y enruta `/functions/v1/app/api/usage` a la función de `api/`, que reenvía las métricas anónimas opt-in a la función del sitio principal. Ese reenvío es necesario porque la puerta de entrada del sitio solo acepta peticiones cuyo `Origin` sea el suyo.
+
+```
+npx vercel deploy --prod
+```
+
+En Windows el CLI necesita crear enlaces simbólicos en su caché de constructores, algo que exige privilegios de administrador o Modo de desarrollador; ejecutarlo desde WSL o Linux evita ese requisito.
+
 ## Interfaz
 
 Rediseño en clave azul neón sobre fondo casi negro (`#05070d`), con superficies de instrumento, barra de progreso de tres pasos, hero con trazado espectral animado y botón de ambiente para pausarlo. La tipografía va servida **en local** para que la app funcione sin internet: Manrope y Space Grotesk (SIL OFL) más IBM Plex Mono para datos y etiquetas; sus licencias están en `fonts/`. El diseño original usaba Lemon Milk, que es donationware y exige donación para uso comercial, así que se sustituyó por Space Grotesk.
@@ -141,6 +151,7 @@ Cada archivo tiene una responsabilidad única y depende solo de las capas inferi
 | `fonts/` | Manrope, Space Grotesk e IBM Plex Mono en woff2 con sus licencias OFL; se sirven en local. |
 | `index.html`, `styles.css` | Interfaz en español: hero, pasos, carga, elección de preset, progreso, resultado con lista del lote, vista Análisis y verificaciones y panel de datos de uso. |
 | `server.mjs` | Servidor estático local en el puerto 8787 con guarda de traversal. |
+| `api/usage.mjs`, `api/usage/delete.mjs` | Funciones de Vercel que reenvían las métricas anónimas opt-in a la función del sitio principal. |
 | `scripts/package.mjs` | Empaquetador sin dependencias: agrupa los módulos ES en un HTML de un archivo y borra el recolector de datos de uso del paquete comercial. |
 | `scripts/usage-summary.mjs` | Resumen de la base de datos de uso (conteos, desgloses y medias de mastering) a partir de una exportación. |
 | `tests/dsp.test.mjs`, `tests/zip.test.mjs`, `tests/usage-summary.test.mjs` | Verificación numérica, de flujo completo, nivel común, ZIP y resumen de uso. |
