@@ -613,6 +613,28 @@ main {
 .toolbar-left, .toolbar-right { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .toolbar .link-btn { padding: 4px 6px; }
 
+/* ---------- Donaciones ---------- */
+
+.support {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 16px;
+  padding: calc(18px * var(--site-space, 1)) calc(20px * var(--site-space, 1));
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: linear-gradient(155deg, #111c31cc, #080f1dd9 70%);
+  backdrop-filter: blur(14px) saturate(1.1);
+  -webkit-backdrop-filter: blur(14px) saturate(1.1);
+}
+
+.support-title { font-family: var(--font-display); font-size: 18px; font-weight: 500; letter-spacing: -.03em; }
+.support-lead { margin-top: 4px; max-width: 58ch; color: var(--muted); font-size: 14px; line-height: 1.55; }
+.support-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.support-actions .control { text-decoration: none; }
+
 /* ---------- Análisis ---------- */
 
 .method { padding: 24px; }
