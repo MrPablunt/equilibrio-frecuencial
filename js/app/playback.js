@@ -19,12 +19,39 @@ function makeBuffer(channels, sampleRate) {
   return buffer;
 }
 
+const FADE_S = 0.012;
+
+// Parar una fuente a mitad de onda deja un escalon: es el chasquido al cambiar de A
+// a B. Se baja el volumen en 12 ms y la fuente se suelta despues.
+function releaseSource(source, gainNode) {
+  if (!source) return;
+  source.onended = null;
+  const ctx = state.ctx;
+  if (gainNode && ctx) {
+    const now = ctx.currentTime;
+    try {
+      gainNode.gain.cancelScheduledValues(now);
+      gainNode.gain.setValueAtTime(gainNode.gain.value, now);
+      gainNode.gain.linearRampToValueAtTime(0, now + FADE_S);
+      source.stop(now + FADE_S + 0.002);
+    } catch {
+      try { source.stop(); } catch { /* ya termino */ }
+    }
+  } else {
+    try { source.stop(); } catch { /* ya termino */ }
+  }
+  setTimeout(() => {
+    try { source.disconnect(); } catch { /* ya suelto */ }
+    try { gainNode?.disconnect(); } catch { /* ya suelto */ }
+  }, 160);
+}
+
 export function stopPlayback(update = true) {
   if (state.source) {
-    state.source.onended = null;
-    try { state.source.stop(); } catch { /* ya terminó */ }
+    releaseSource(state.source, state.gainNode);
     state.source = null;
   }
+  state.gainNode = null;
   state.playing = null;
   if (update) updateABButtons();
 }
@@ -49,11 +76,16 @@ export async function play(kind) {
     } else {
       $('abNote').textContent = 'Reproduciendo el master procesado.';
     }
-    gain.gain.value = dsp.dbToGain(gainDb);
+    // Entrar ya con el nivel completo también corta: se sube en la misma rampa.
+    const now = ctx.currentTime;
+    const target = dsp.dbToGain(gainDb);
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(target, now + FADE_S);
     source.connect(gain).connect(ctx.destination);
     source.onended = () => {
       if (state.source === source) {
         state.source = null;
+        state.gainNode = null;
         state.playing = null;
         $('abNote').textContent = 'Reproducción terminada.';
         updateABButtons();
@@ -61,6 +93,7 @@ export async function play(kind) {
     };
     source.start();
     state.source = source;
+    state.gainNode = gain;
     state.playing = kind;
     updateABButtons();
   } catch (error) {

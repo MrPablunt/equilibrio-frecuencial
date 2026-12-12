@@ -1,5 +1,10 @@
 import { EPS, applyBiquadInPlace, applyFilterStages, clamp, dbToGain, gainToDb, highpass, highpass4, lowpass, lowpass4, peaking, percentile } from './core.js';
 
+// 30 ms de pre-enfriamiento: suficiente para que un Butterworth de 20 Hz-120 Hz
+// asiente antes del primer sample audible.
+export const PREROLL_MS = 30;
+export const prerollSamples = (fs) => Math.max(0, Math.round((PREROLL_MS / 1000) * fs));
+
 export function monoLows(channels, fs, crossover = 120) {
   if (channels.length < 2) return channels.map((ch) => new Float32Array(ch));
   const [l, r] = channels;
@@ -10,7 +15,8 @@ export function monoLows(channels, fs, crossover = 120) {
     mid[i] = (l[i] + r[i]) * 0.5;
     side[i] = (l[i] - r[i]) * 0.5;
   }
-  for (const stage of highpass4(fs, crossover)) applyBiquadInPlace(side, stage);
+  const pre = prerollSamples(fs);
+  for (const stage of highpass4(fs, crossover)) applyBiquadInPlace(side, stage, pre);
   const outL = new Float32Array(n);
   const outR = new Float32Array(n);
   for (let i = 0; i < n; i++) {
@@ -48,7 +54,7 @@ export function kickBassSeparate(
   const det = applyFilterStages(channels, [
     highpass(fs, clamp(kickLo, 55, 150), Math.SQRT1_2),
     lowpass(fs, clamp(kickHi, kickLo + 20, 400), Math.SQRT1_2),
-  ]);
+  ], prerollSamples(fs));
 
   const atkFast = 1 - Math.exp(-1 / (0.002 * fs));
   const relFast = 1 - Math.exp(-1 / (0.06 * fs));
@@ -109,6 +115,13 @@ export function kickBassSeparate(
   let maxDuck = 0;
   let active = 0;
   let hold = 0;
+  // Estados asentados con las primeras 30 ms antes de procesar: si el primer golpe
+  // cae al inicio, el filtro no arranca desde cero y suena un golpe falso.
+  const pre = prerollSamples(fs);
+  for (let c = 0; c < channels.length; c++) {
+    const st = states[c];
+    for (let i = 0; i < pre; i++) stepBiquad(st, coeffs, channels[c][i]);
+  }
   for (let i = 0; i < n; i++) {
     while (triggerAt < triggers.length && triggers[triggerAt] - lead <= i) {
       hold = holdSamples;
@@ -121,11 +134,7 @@ export function kickBassSeparate(
     for (let c = 0; c < channels.length; c++) {
       const st = states[c];
       const x = channels[c][i];
-      const y = coeffs.b0 * x + coeffs.b1 * st.x1 + coeffs.b2 * st.x2 - coeffs.a1 * st.y1 - coeffs.a2 * st.y2;
-      st.x2 = st.x1;
-      st.x1 = x;
-      st.y2 = st.y1;
-      st.y1 = y;
+      const y = stepBiquad(st, coeffs, x);
       outs[c][i] = x + (y - x) * mix;
     }
     if (duck > maxDuck) maxDuck = duck;
@@ -162,6 +171,15 @@ export function sideLowLevelDb(channels, fs, crossover = 120) {
   if (sidePower <= EPS) return -Infinity;
   if (midPower <= EPS) return Infinity;
   return 10 * Math.log10(sidePower / midPower);
+}
+
+function stepBiquad(st, c, x) {
+  const y = c.b0 * x + c.b1 * st.x1 + c.b2 * st.x2 - c.a1 * st.y1 - c.a2 * st.y2;
+  st.x2 = st.x1;
+  st.x1 = x;
+  st.y2 = st.y1;
+  st.y1 = y;
+  return y;
 }
 
 function maxAbsAcross(channels, i) {
@@ -239,15 +257,74 @@ export function estimateGlueThreshold(
   return p95 - targetGr / slope;
 }
 
-export function saturate(channels, drive = 1.2, mix = 0.15) {
+// Kernel paso bajo centrado (fase lineal y retardo de grupo cero) para decimar la
+// rejilla rapida. Al ser simetrico, la via humeda queda alineada con la seca y el
+// mezclador paralelo no produce peine.
+let osKernelCache = null;
+function halfbandKernel(factor, taps = 25) {
+  const key = `${factor}:${taps}`;
+  if (osKernelCache?.key === key) return osKernelCache.h;
+  const half = taps >> 1;
+  const fc = 0.5 / factor;
+  const h = new Float64Array(taps);
+  let sum = 0;
+  for (let k = 0; k < taps; k++) {
+    const j = k - half;
+    const x = 2 * fc * j;
+    const sinc = Math.abs(x) < 1e-9 ? 1 : Math.sin(Math.PI * x) / (Math.PI * x);
+    const w = Math.abs(j) <= half
+      ? 0.42 + 0.5 * Math.cos((Math.PI * j) / half) + 0.08 * Math.cos((2 * Math.PI * j) / half)
+      : 0;
+    h[k] = 2 * fc * sinc * w;
+    sum += h[k];
+  }
+  for (let k = 0; k < taps; k++) h[k] /= sum;
+  osKernelCache = { key, h };
+  return h;
+}
+
+// El tanh a 1x genera armonicos por encima de Nyquist que se pliegan dentro de la
+// banda audible: eso es el crepitar en los transitorios. Se moldea al doble de
+// frecuencia de muestreo (4x por defecto) y se filtra antes de volver a 1x.
+export function saturate(channels, drive = 1.2, mix = 0.15, { oversample = 4 } = {}) {
   const d = Math.max(drive, 0.01);
   const norm = Math.tanh(d);
   const wet = clamp(mix, 0, 1);
+  const factor = Math.max(1, Math.round(oversample));
+  if (factor === 1) {
+    return channels.map((ch) => {
+      const out = new Float32Array(ch.length);
+      for (let i = 0; i < ch.length; i++) {
+        const x = ch[i];
+        out[i] = x * (1 - wet) + (Math.tanh(d * x) / norm) * wet;
+      }
+      return out;
+    });
+  }
+  const h = halfbandKernel(factor);
+  const half = h.length >> 1;
   return channels.map((ch) => {
-    const out = new Float32Array(ch.length);
-    for (let i = 0; i < ch.length; i++) {
-      const x = ch[i];
-      out[i] = x * (1 - wet) + (Math.tanh(d * x) / norm) * wet;
+    const n = ch.length;
+    const m = n * factor;
+    const up = new Float32Array(m);
+    for (let i = 0; i < m; i++) {
+      const pos = i / factor;
+      const i0 = Math.min(n - 1, Math.floor(pos));
+      const i1 = Math.min(n - 1, i0 + 1);
+      const x = ch[i0] + (ch[i1] - ch[i0]) * (pos - i0);
+      up[i] = Math.tanh(d * x) / norm;
+    }
+    const out = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const c = i * factor;
+      let acc = 0;
+      for (let k = 0; k < h.length; k++) {
+        let j = c + k - half;
+        if (j < 0) j = 0;
+        else if (j >= m) j = m - 1;
+        acc += h[k] * up[j];
+      }
+      out[i] = ch[i] * (1 - wet) + acc * wet;
     }
     return out;
   });
@@ -268,7 +345,10 @@ function slidingMin(values, window) {
   return out;
 }
 
-export function lookaheadLimiter(channels, fs, { ceilingDb = -1, lookaheadMs = 5, releaseMs = 80 } = {}) {
+// La bajada de ganancia se aproxima con un ataque corto en lugar de saltar al
+// objetivo: un escalon de ganancia en plena onda es un chasquido. Con 5 ms de
+// anticipacion la rampa de 0,8 ms llega a tiempo de contener el pico.
+export function lookaheadLimiter(channels, fs, { ceilingDb = -1, lookaheadMs = 5, releaseMs = 80, attackMs = 0.8 } = {}) {
   const n = Math.min(...channels.map((c) => c.length));
   const ceil = dbToGain(ceilingDb);
   const look = Math.max(1, Math.round((lookaheadMs / 1000) * fs));
@@ -284,15 +364,24 @@ export function lookaheadLimiter(channels, fs, { ceilingDb = -1, lookaheadMs = 5
   for (let i = 0; i < n; i++) rmin[i] = minRev[n - 1 - i];
 
   const rel = 1 - Math.exp(-1 / (Math.max(releaseMs, 1) * 0.001 * fs));
+  const atk = 1 - Math.exp(-1 / (Math.max(attackMs, 0.05) * 0.001 * fs));
   const outs = channels.map(() => new Float32Array(n));
-  let env = 1;
+  // Arrancamos con la ganancia que ya exige la ventana: si el primer pico cae en la
+  // muestra 0, la rampa no tiene historial y el techo se rebasa antes de enfriarse.
+  let env = n ? Math.min(1, rmin[0]) : 1;
   let maxGr = 0;
   let sumGr = 0;
   let active = 0;
+  let jumps = 0;
+  let worstJump = 0;
   for (let i = 0; i < n; i++) {
     const target = rmin[i];
-    if (target < env) env = target;
+    const prev = env;
+    if (target < env) env += (target - env) * atk;
     else env = Math.min(env + (1 - env) * rel, target);
+    const step = Math.abs(env - prev);
+    if (step > worstJump) worstJump = step;
+    if (step > 0.01) jumps++;
     const gr = -gainToDb(env);
     if (gr > 0.01) {
       if (gr > maxGr) maxGr = gr;
@@ -305,6 +394,10 @@ export function lookaheadLimiter(channels, fs, { ceilingDb = -1, lookaheadMs = 5
     channels: outs,
     maxGr,
     avgGr: active ? sumGr / active : 0,
+    ceilingDb,
     lookaheadSamples: look,
+    attackMs: Math.max(attackMs, 0.05),
+    gainJumps: jumps,
+    worstGainJump: worstJump,
   };
 }

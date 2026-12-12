@@ -1,5 +1,5 @@
-import { applyFilterStages, clamp, dbToGain, highpass4, highShelf, lowShelf, lowpass4, peaking, scaleChannels } from './core.js';
-import { glueCompressor, kickBassSeparate, lookaheadLimiter, monoLows, saturate, sideLowLevelDb } from './dynamics.js';
+import { applyFilterStages, clamp, dbToGain, edgeFade, highpass4, highShelf, lowShelf, lowpass4, peaking, scaleChannels } from './core.js';
+import { glueCompressor, kickBassSeparate, lookaheadLimiter, monoLows, prerollSamples, saturate, sideLowLevelDb } from './dynamics.js';
 import { channelCorrelation, clippingStats, dcOffsetAbs, integratedLoudness, loudnessRange, samplePeakDb, truePeakEstimate } from './loudness.js';
 import { thirdOctave } from './spectrum.js';
 
@@ -28,7 +28,7 @@ export function applyEqStage(channels, fs, plan) {
       else stages.push(peaking(fs, clamp(stage.freq, 100, 8000), gain, q));
     }
   }
-  return stages.length ? applyFilterStages(channels, stages) : channels.map((ch) => new Float32Array(ch));
+  return stages.length ? applyFilterStages(channels, stages, prerollSamples(fs)) : channels.map((ch) => new Float32Array(ch));
 }
 
 export function applyMasterChain(channels, fs, plan) {
@@ -76,8 +76,11 @@ export function masterToTarget(channels, fs, plan, onIteration) {
     let tp = truePeakEstimate(final);
     if (tp > guardDb + 0.001) {
       final = scaleChannels(final, dbToGain(guardDb - tp));
-      tp = truePeakEstimate(final);
     }
+    // Los extremos se cierran en rampa: la pista suele acabar a mitad de onda y eso
+    // es un chasquido al reproducir o al hacer loop. Se mide despues del desvanecido.
+    final = edgeFade(final, fs);
+    tp = truePeakEstimate(final);
     const lufs = integratedLoudness(final, fs);
     result = {
       channels: final,
@@ -87,6 +90,8 @@ export function masterToTarget(channels, fs, plan, onIteration) {
       ceilingDb,
       maxGrDb: lim.maxGr,
       avgGrDb: lim.avgGr,
+      gainJumps: lim.gainJumps,
+      worstGainJump: lim.worstGainJump,
       iterations: iter + 1,
       achievable: true,
     };

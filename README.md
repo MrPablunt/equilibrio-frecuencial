@@ -86,7 +86,7 @@ No se resta la banda del kick por filtrado: esa resta puede cancelar fase y subi
 
 ## Cadena aplicada
 
-HPF 20 Hz y LPF 20 kHz (Butterworth 4.º orden) → EQ de cinco etapas de corrección + inclinación de carácter del preset → graves a mono por M/S con HPF de 4.º orden en el side, crossover 120 Hz → separación kick/808 → glue 3:1, ataque 30 ms, release 120 ms, umbral automático sobre la señal ya ecualizada y filtrada, buscando ~2,5 dB de reducción → saturación tanh paralela al 10 % → limitador con lookahead 5 ms, release 80 ms, techo de muestra −1 dBTP y margen de 0,4 dB para no superar el techo en medidores externos.
+HPF 20 Hz y LPF 20 kHz (Butterworth 4.º orden) → EQ de cinco etapas de corrección + inclinación de carácter del preset → graves a mono por M/S con HPF de 4.º orden en el side, crossover 120 Hz → separación kick/808 → glue 3:1, ataque 30 ms, release 120 ms, umbral automático sobre la señal ya ecualizada y filtrada, buscando ~2,5 dB de reducción → saturación tanh paralela al 10 % sobremuestreada 4× → limitador con lookahead 5 ms, ataque de ganancia 0,8 ms, release 80 ms, techo de muestra −1 dBTP y margen de 0,4 dB para no superar el techo en medidores externos. Cada filtro arranca con 30 ms de pre-enfriamiento y la pista cierra en rampa (2 ms de entrada, 8 ms de salida).
 
 La corrección se calcula en dominio de energía: al aplicar un EQ cambia la potencia total y las bandas se expresan relativas al total, así que la predicción renormaliza tras el filtro. Ese valor coincide con la medición posterior.
 
@@ -103,13 +103,27 @@ Cada preset produce un master distinto, con el kick separado y sin clipping:
 
 | Preset | Corrección medida (sub · kick · barro · presencia · aire) | Glue | Kick/808 | Objetivo → aplicado | True peak · LRA | Reducción máx. | Desviación final |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Grave | −2,2 · +2,5 · −1,0 · +3,0 · +3,5 dB | −17,4 dBFS · 3,0 dB · 35 % | 2,5 dB · 30 % · 14 disparos | −9,5 → **−11,4 LUFS** | −1,40 dBTP · 0,36 LU | 5,8 dB | 2,43 dB RMS |
-| Clara | −3,9 · +2,5 · +0,4 · +3,0 · +3,5 dB | −19,4 dBFS · 3,2 dB · 40 % | 3,5 dB · 34 % · 14 disparos | −9,5 → **−11,3 LUFS** | −1,40 dBTP · 0,29 LU | 5,3 dB | 3,33 dB RMS |
-| Brillo | −3,6 · +2,5 · +0,2 · +3,0 · +3,5 dB | −19,2 dBFS · 3,2 dB · 39 % | 3,0 dB · 32 % · 14 disparos | −9,5 → **−11,5 LUFS** | −1,40 dBTP · 0,28 LU | 5,8 dB | 3,52 dB RMS |
+| Grave | −2,2 · +2,5 · −1,0 · +3,0 · +3,5 dB | −17,4 dBFS · 3,0 dB · 35 % | 2,5 dB · 30 % · 14 disparos | −9,5 → **−11,4 LUFS** | −1,40 dBTP · 0,35 LU | 5,8 dB | 2,55 dB RMS |
+| Clara | −3,9 · +2,5 · +0,4 · +3,0 · +3,5 dB | −19,4 dBFS · 3,2 dB · 40 % | 3,5 dB · 34 % · 14 disparos | −9,5 → **−10,8 LUFS** | −1,40 dBTP · 0,27 LU | 5,9 dB | 3,51 dB RMS |
+| Brillo | −3,6 · +2,5 · +0,2 · +3,0 · +3,5 dB | −19,2 dBFS · 3,2 dB · 39 % | 3,0 dB · 32 % · 14 disparos | −9,5 → **−11,5 LUFS** | −1,40 dBTP · 0,28 LU | 5,6 dB | 3,61 dB RMS |
 
-Los tres masters quedan con **0 muestras al techo**. La demo tiene crest 13,9 dB; llegar a −9,5 LUFS exigía más de 6 dB de reducción del limitador, así que la app bajó por pasos hasta −11 LUFS. Grave y Clara entregan −11,4 y −11,3 LUFS; Brillo −11,5 porque su guardián de true peak recorta unos 0,5 dB para no superar −1,4 dBTP. La app muestra solicitado y aplicado por separado en vez de aplastar la dinámica.
+Los tres masters quedan con **0 muestras al techo** y **0 saltos de ganancia** en el limitador. La demo tiene crest 13,9 dB; llegar a −9,5 LUFS exigía más de 6 dB de reducción del limitador, así que la app bajó por pasos hasta encontrar el nivel que cada preset aguanta. Grave y Brillo entregan −11,4 y −11,5 LUFS; Clara se queda en −10,8 porque al ir la ganancia del limitador en rampa —y no a saltos— soporta 5,9 dB de reducción sin pasarse del tope de 6 dB ni del techo de picos. La app muestra solicitado y aplicado por separado en vez de aplastar la dinámica.
 
-Cruce externo con FFmpeg `ebur128=peak=true` sobre los WAV 24 bits exportados: **Grave −11,3 LUFS · −1,4 dBTP**, **Clara −11,3 · −1,1** y **Brillo −11,5 · −1,0**. El LUFS coincide con el medidor propio dentro de 0,1 LU; el true peak externo queda entre 0,0 y 0,4 dB por encima del estimador de 4× y nunca supera el techo de −1 dBTP, que es justo el margen de 0,4 dB que aplica la app.
+Cruce externo con FFmpeg `ebur128=peak=true` sobre los WAV 24 bits exportados: **Grave −11,4 LUFS · −1,4 dBTP**, **Clara −10,8 · −1,1** y **Brillo −11,5 · −1,0**. El LUFS coincide con el medidor propio dentro de 0,03 LU; el true peak externo queda entre 0,0 y 0,4 dB por encima del estimador de 4× y nunca supera el techo de −1 dBTP, que es justo el margen de 0,4 dB que aplica la app.
+
+## Sin chasquidos ni clics
+
+Cinco mecanismos producen clics en una cadena maestra y los cinco están cerrados con medida. El detector `js/dsp/clicks.js` es parte del motor: recorre las dos pistas con primera diferencia signada, compara cada salto contra la media móvil de |Δ| de 40 ms y clasifica **pico** (la señal invierte dirección: |s[i]+s[i+1]| < 0,35·salto) y **escalón** (el nivel cambia de plano: ambos vecinos < 0,25·salto), con suelo absoluto de 0,002 (−54 dBFS) y refractario de 3 ms. Sobre un tono puro marca 0; a un impulso de 0,6 inyectado a 1 s lo encuentra en 1000 ms; a un cambio de nivel lo ve como escalón.
+
+| Causa | Qué se hizo | Antes | Después |
+| --- | --- | --- | --- |
+| Arranque del filtro | Pre-enfriamiento de 30 ms: el biquad se asienta repitiendo la primera muestra antes del índice 0, sin retrasar ni recortar la pista. | salto máximo 0,00445 | salto máximo 0,00006 |
+| Corte del kick | Filtro fijo y solo se mezcla la vía seca: no hay coeficientes que salten con cada golpe, así que no hay cremallera. | — | 0 cambios de coeficientes |
+| Saltos de ganancia del limitador | Rampa de ataque de 0,8 ms hacia la ganancia objetivo y arranque ya con la ganancia que exige la ventana de lookahead. | peor salto 0,1806 (92 saltos >1 %) | peor salto 0,0084 · **0 saltos** |
+| Alineación de armónicos de la saturación | `tanh` a 4× con kernel paso-banda de Blackman centrado (retardo de grupo cero) antes de volver a 1×; si no, los armónicos por encima de Nyquist se pliegan a la banda audible y crepitan. | aliasing 0–5 kHz a 12 kHz: −19,83 dB | −37,05 dB (17,2 dB menos) |
+| Corte a mitad de onda en los bordes | Rampa coseno elevada al cuadrado: 2 ms de entrada y 8 ms de salida, medida después del guardián de true peak. | primer y último sample a mitad de onda | **0,0000000** en ambos extremos |
+
+En la demo de 12 s, que lleva clics sintéticos propios en el kick y el clap, el total de eventos señalados baja con la cadena completa: **Grave 98 → 68** (escalones 59 → 28), **Clara 98 → 64** (escalones 59 → 28) y **Brillo 98 → 72** (escalones 59 → 30). Los picos que quedan (36–42) son los ataques del material: seguir recortándolos sería trocear el transitorio del kick, no quitar un chasquido. La escucha A/B también va en rampa: `js/app/playback.js` sube y baja el volumen en 12 ms alrededor de `start()` y `stop()` del `AudioBufferSourceNode`, que era el chasquido al saltar de A a B.
 
 ## Pruebas
 
@@ -117,7 +131,7 @@ Cruce externo con FFmpeg `ebur128=peak=true` sobre los WAV 24 bits exportados: *
 npm test
 ```
 
-**35/35 en verde**, ~11 s, con `node:test`. Incluyen FFT contra DFT directa, LUFS y true peak contra FFmpeg `ebur128`, WAV 24 bits ida y vuelta, corrección por referencia, glue, limitador, subgraves M/S, tres presets normalizados y distintos, corrección de perfil medida con cinco etapas, separación kick/808 con kick intacto, flujo rap automático completo con verificación externa del WAV exportado, nivel común de varias pistas, objetivo común que baja cuando una pista no aguanta el nivel, paridad numérica entre el pipeline del worker y la cadena clásica, ZIP de lote válido (firmas, CRC, nombres y contenido), resumen de la base de uso (conteo, desgloses, medias de mastering y lista vacía) y reglas del muro de comentarios (texto en una línea, filtro de enlaces y fechas relativas). Si FFmpeg no está en la ruta esperada, las pruebas que lo usan se omiten y el resto corre igual.
+**43/43 en verde**, ~17 s, con `node:test`. Incluyen FFT contra DFT directa, LUFS y true peak contra FFmpeg `ebur128`, WAV 24 bits ida y vuelta, corrección por referencia, glue, limitador, subgraves M/S, tres presets normalizados y distintos, corrección de perfil medida con cinco etapas, separación kick/808 con kick intacto, flujo rap automático completo con verificación externa del WAV exportado, nivel común de varias pistas, objetivo común que baja cuando una pista no aguanta el nivel, paridad numérica entre el pipeline del worker y la cadena clásica, ZIP de lote válido (firmas, CRC, nombres y contenido), resumen de la base de uso (conteo, desgloses, medias de mastering y lista vacía) y reglas del muro de comentarios (texto en una línea, filtro de enlaces y fechas relativas). En `tests/clicks.test.mjs` se añade la parte de chasquidos: el detector no ve nada en un tono puro y encuentra el impulso y el escalón inyectados, el limitador mantiene el techo con la ganancia en rampa, la saturación a 4× baja el aliasing más de 12 dB, el pre-enfriamiento recorta el transitorio de arranque por 20, los bordes salen en cero sin tocar el centro y la cadena completa no añade escalones. Si FFmpeg no está en la ruta esperada, las pruebas que lo usan se omiten y el resto corre igual.
 
 ## Muro de comentarios
 
@@ -161,11 +175,12 @@ Cada archivo tiene una responsabilidad única y depende solo de las capas inferi
 | Archivo | Rol |
 | --- | --- |
 | `js/dsp.js` | Fachada que reexporta el motor DSP puro. |
-| `js/dsp/core.js` | Constantes, biquads RBJ, Butterworth, FFT radix-2, ventana Hann y utilidades numéricas. |
+| `js/dsp/core.js` | Constantes, biquads RBJ, Butterworth con pre-enfriamiento, FFT radix-2, ventana Hann, rampa de bordes y utilidades numéricas. |
 | `js/dsp/spectrum.js` | Welch, tercios de octava, desviación por zonas y corrección espectral. |
 | `js/dsp/presets.js` | Tres presets normalizados, carácter, curvas objetivo y corrección de perfil en dominio de energía. |
 | `js/dsp/loudness.js` | LUFS BS.1770-4, LRA EBU Tech 3342, true peak 4×, picos, DC, correlación y clipping. |
-| `js/dsp/dynamics.js` | Mono M/S de graves, separación kick/808, glue, saturación y limitador con lookahead. |
+| `js/dsp/dynamics.js` | Mono M/S de graves, separación kick/808, glue, saturación sobremuestreada y limitador con lookahead y rampa de ganancia. |
+| `js/dsp/clicks.js` | Detector de chasquidos (picos y escalones de ganancia) y salto máximo entre muestras. |
 | `js/dsp/master.js` | Cadena maestra, objetivo adaptativo, nivel común del lote y análisis final. |
 | `js/dsp/pipeline.js` | Cadena del worker con eventos de progreso por etapa y banda de frecuencia. |
 | `js/dsp/worker.js` | Worker de audio: análisis, demo sintética y masterizado por transferencia. |
@@ -195,7 +210,8 @@ Cada archivo tiene una responsabilidad única y depende solo de las capas inferi
 | `api/comments.mjs`, `api/comments/delete.mjs` | Funciones de Vercel que reenvían el muro de comentarios (GET y POST) a la función del sitio principal. |
 | `scripts/package.mjs` | Empaquetador sin dependencias: agrupa los módulos ES en un HTML de un archivo (incluido el worker, embebido para que funcione con doble clic) y borra el recolector de datos de uso y el muro de comentarios del paquete comercial. |
 | `scripts/usage-summary.mjs` | Resumen de la base de datos de uso (conteos, desgloses y medias de mastering) a partir de una exportación. |
-| `tests/dsp.test.mjs`, `tests/zip.test.mjs`, `tests/usage-summary.test.mjs`, `tests/comments.test.mjs` | Verificación numérica, de flujo completo, nivel común, ZIP, resumen de uso y reglas del muro de comentarios. |
+| `scripts/measure-report.mjs` | Informe de verificación de la demo por preset: valores de las tablas del README, chasquidos antes y después, saltos de ganancia, muestras al techo y cruce con FFmpeg. |
+| `tests/dsp.test.mjs`, `tests/clicks.test.mjs`, `tests/zip.test.mjs`, `tests/usage-summary.test.mjs`, `tests/comments.test.mjs` | Verificación numérica, de flujo completo, nivel común, ausencia de chasquidos, ZIP, resumen de uso y reglas del muro de comentarios. |
 
 ## Alcance
 

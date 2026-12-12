@@ -124,34 +124,58 @@ export function biquadResponseDb(c, f, fs) {
   return 20 * Math.log10(Math.hypot(nr, ni) / Math.max(Math.hypot(dr, di), EPS));
 }
 
-export function applyBiquadInPlace(data, c) {
+// El pre-enfriamiento repite la primera muestra antes del indice 0 para que el
+// filtro llegue estabilizado al inicio: sin eso, un paso brusco de DC al arrancar
+// se convierte en un golpe audible en los primeros milisegundos.
+export function applyBiquadInPlace(data, c, preroll = 0) {
   let x1 = 0;
   let x2 = 0;
   let y1 = 0;
   let y2 = 0;
-  for (let i = 0; i < data.length; i++) {
-    const x = data[i];
+  const pre = Math.max(0, Math.min(Math.round(preroll) || 0, data.length));
+  for (let i = -pre; i < data.length; i++) {
+    const x = data[i < 0 ? 0 : i];
     const y = c.b0 * x + c.b1 * x1 + c.b2 * x2 - c.a1 * y1 - c.a2 * y2;
     x2 = x1;
     x1 = x;
     y2 = y1;
     y1 = y;
-    data[i] = y;
+    if (i >= 0) data[i] = y;
   }
 }
 
-export function filterChannel(channel, coeffs) {
+export function filterChannel(channel, coeffs, preroll = 0) {
   const out = new Float32Array(channel);
-  applyBiquadInPlace(out, coeffs);
+  applyBiquadInPlace(out, coeffs, preroll);
   return out;
 }
 
-export function applyFilterStages(channels, stages) {
+export function applyFilterStages(channels, stages, preroll = 0) {
   const out = channels.map((ch) => new Float32Array(ch));
   for (const stage of stages) {
-    for (const ch of out) applyBiquadInPlace(ch, stage);
+    for (const ch of out) applyBiquadInPlace(ch, stage, preroll);
   }
   return out;
+}
+
+// Corte en los extremos de la pista: el ultimo sample suele quedar a mitad de onda
+// y el primero entra de golpe, y ambos casos suenan como un chasquido al reproducir
+// o al hacer loop. Son dos medias ondas elevadas, sin margen de ganancia en el medio.
+export function edgeFade(channels, fs, inMs = 2, outMs = 8) {
+  const ni = Math.max(0, Math.round((inMs / 1000) * fs));
+  const no = Math.max(0, Math.round((outMs / 1000) * fs));
+  return channels.map((ch) => {
+    const out = new Float32Array(ch);
+    const n = out.length;
+    const a = Math.min(ni, Math.floor(n / 2));
+    for (let i = 0; i < a; i++) out[i] *= 0.5 - 0.5 * Math.cos((Math.PI * i) / a);
+    const b = Math.min(no, Math.floor(n / 2));
+    for (let k = 0; k < b; k++) {
+      const i = n - 1 - k;
+      out[i] *= 0.5 - 0.5 * Math.cos((Math.PI * k) / b);
+    }
+    return out;
+  });
 }
 
 export function fft(re, im) {
