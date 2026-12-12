@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import * as dsp from '../js/dsp.js';
+import { PIPELINE_STEPS, analyzeTrack, runMasterPipeline } from '../js/dsp/pipeline.js';
+import { RAP } from '../js/app/state.js';
 
 const FFMPEG = 'C:/Users/pablu/AppData/Local/Microsoft/WinGet/Packages/Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe/ffmpeg-9.0.2-full_build/bin/ffmpeg.exe';
 const HAS_FFMPEG = existsSync(FFMPEG);
@@ -574,4 +576,86 @@ test('El objetivo común baja cuando una pista no aguanta el nivel', () => {
     assert.equal(lufs[i].clip.count, 0, `pista ${i}: clipping`);
     assert.ok(result.maxGrDb <= 6.01, `pista ${i}: GR ${result.maxGrDb}`);
   }
+});
+
+test('El pipeline del worker entrega el mismo master que la cadena clasica', () => {
+  const fs = 22050;
+  const demo = dsp.generateRapDemo({ sampleRate: fs, duration: 6, lowBoostDb: 4, seed: 91 });
+  const analysis = dsp.analyze(demo.channels, fs);
+  const targetBands = dsp.presetTargetBands('clara');
+  const correction = dsp.suggestProfileCorrection(analysis.bands, targetBands, { fs });
+  const plan = {
+    hpf: { on: true, freq: 20 },
+    lpf: { on: true, freq: 20000 },
+    eq: { stages: [...correction.stages, ...dsp.presetCharacterStages('clara')] },
+    stereo: { monoLows: true, crossover: 120 },
+    kick: {
+      on: true, centerHz: 45, q: 2, kickLo: 60, kickHi: 130,
+      duckDb: dsp.PRESETS.clara.duckDb, releaseMs: 90, holdMs: 50,
+    },
+    glue: { on: true, threshold: -18, ratio: 3, attack: 0.03, release: 0.12, knee: 6, makeupDb: 0 },
+    sat: { on: true, drive: 1.2, mix: 0.1 },
+    limiter: { ceilingDb: -1, lookaheadMs: 5, releaseMs: 80 },
+    targetLufs: -9.5,
+  };
+  const preGlue = dsp.kickBassSeparate(
+    dsp.monoLows(dsp.applyEqStage(demo.channels, fs, plan), fs, 120),
+    fs,
+    plan.kick,
+  ).channels;
+  plan.glue.threshold = Math.round(dsp.estimateGlueThreshold(preGlue, fs, {
+    targetGr: 2.5, ratio: 3, attack: 0.03, release: 0.12,
+  }) * 10) / 10;
+  const chain = dsp.applyMasterChain(demo.channels, fs, plan);
+  const classic = dsp.masterSetToCommonTarget(
+    [{ channels: chain.channels, plan, sampleRate: fs }],
+    fs,
+    { targets: [-9.5, -10, -10.5, -11, -11.5, -12, -12.5], maxGrDb: 6, toleranceLu: 0.2 },
+  );
+  const classicAnalysis = dsp.analyze(classic.results[0].channels, fs);
+
+  const events = [];
+  const result = runMasterPipeline({
+    tracks: [{ name: 'demo', sampleRate: fs, channels: demo.channels, analysis }],
+    targetBands,
+    preset: 'clara',
+    hasReference: false,
+    rap: RAP,
+  }, (event) => events.push(event));
+
+  assert.equal(result.entries.length, 1);
+  assert.equal(result.sharedTarget, classic.sharedTarget, `objetivo ${result.sharedTarget} vs ${classic.sharedTarget}`);
+  const processed = result.entries[0].processed;
+  assert.ok(Math.abs(processed.analysis.lufs - classicAnalysis.lufs) < 0.01,
+    `LUFS ${processed.analysis.lufs} vs ${classicAnalysis.lufs}`);
+  assert.ok(Math.abs(processed.analysis.truePeak - classicAnalysis.truePeak) < 0.01,
+    `TP ${processed.analysis.truePeak} vs ${classicAnalysis.truePeak}`);
+  let maxDiff = 0;
+  for (let c = 0; c < processed.channels.length; c++) {
+    for (let i = 0; i < processed.channels[c].length; i++) {
+      maxDiff = Math.max(maxDiff, Math.abs(processed.channels[c][i] - classic.results[0].channels[c][i]));
+    }
+  }
+  assert.ok(maxDiff < 1e-6, `audio distinto: ${maxDiff}`);
+  assert.equal(processed.kick.applied, chain.kick.applied);
+  assert.ok(Math.abs(processed.glue.maxGr - chain.glue.maxGr) < 0.01, `glue ${processed.glue.maxGr} vs ${chain.glue.maxGr}`);
+
+  const steps = new Set(events.map((event) => event.step));
+  for (const step of PIPELINE_STEPS) {
+    // El analisis ya se hizo al cargar la pista; el pipeline de master solo
+    // recorre la correccion y la cadena.
+    if (step.id === 'analyze') continue;
+    assert.ok(steps.has(step.id), `falta la etapa ${step.id}`);
+  }
+  const analyzeEvents = [];
+  const measured = analyzeTrack(demo.channels, fs, (event) => analyzeEvents.push(event));
+  assert.ok(analyzeEvents.some((event) => event.step === 'analyze' && event.phase === 'done'));
+  assert.equal(measured.lufs, analysis.lufs);
+  let last = -1;
+  for (const event of events) {
+    assert.ok(event.pct >= last, `progreso hacia atras: ${event.pct} tras ${last}`);
+    last = event.pct;
+    assert.ok(event.title && event.detail, 'evento sin texto');
+  }
+  assert.ok(events.length >= 12, `eventos ${events.length}`);
 });

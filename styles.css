@@ -464,6 +464,96 @@ main {
 .progress { height: 6px; margin: 16px 0 10px; border-radius: var(--site-radius); background: #16233c; overflow: hidden; }
 .progress > div { height: 100%; width: 0; background: linear-gradient(90deg, #1d6fe0, var(--accent)); transition: width calc(300ms * var(--site-motion, 1)) ease; }
 
+/* ---------- Motor en vivo ---------- */
+
+.live-panel {
+  display: grid;
+  gap: 14px;
+  margin-top: 18px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, #0a1322, #070d18);
+}
+
+.live-scope {
+  display: block;
+  width: 100%;
+  height: 190px;
+  border-radius: 10px;
+  background:
+    radial-gradient(120% 100% at 50% 0, rgba(47, 143, 255, .10), transparent 70%),
+    #060b14;
+}
+
+.live-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 6px 14px;
+}
+
+.live-step {
+  display: grid;
+  grid-template-columns: 14px 1fr;
+  grid-template-areas: 'mark name' 'mark detail';
+  align-items: center;
+  column-gap: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  transition: background calc(240ms * var(--site-motion, 1)) ease, border-color calc(240ms * var(--site-motion, 1)) ease;
+}
+
+.live-mark {
+  grid-area: mark;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #22304a;
+  justify-self: center;
+}
+
+.live-name {
+  grid-area: name;
+  font: 500 12.5px/1.3 var(--font-sans);
+  color: var(--dim);
+}
+
+.live-detail {
+  grid-area: detail;
+  font: 400 11px/1.35 var(--font-mono);
+  color: var(--dim);
+  opacity: .75;
+  overflow-wrap: anywhere;
+}
+
+.live-step[data-state='pending'] { opacity: .5; }
+
+.live-step[data-state='active'] {
+  border-color: rgba(47, 143, 255, .45);
+  background: rgba(47, 143, 255, .10);
+}
+.live-step[data-state='active'] .live-mark {
+  background: var(--accent);
+  box-shadow: 0 0 0 4px rgba(47, 143, 255, .18);
+  animation: live-pulse 1.2s ease-in-out infinite;
+}
+.live-step[data-state='active'] .live-name { color: var(--ink); }
+.live-step[data-state='active'] .live-detail { color: #9fc4f7; opacity: 1; }
+
+.live-step[data-state='done'] .live-mark { background: #35c98a; }
+.live-step[data-state='done'] .live-name { color: var(--muted); }
+.live-step[data-state='done'] .live-detail { color: #7f93b4; }
+
+@keyframes live-pulse {
+  0%, 100% { box-shadow: 0 0 0 3px rgba(47, 143, 255, .22); }
+  50% { box-shadow: 0 0 0 7px rgba(47, 143, 255, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-step[data-state='active'] .live-mark { animation: none; }
+}
+
 /* ---------- Resultado ---------- */
 
 .result { padding: 20px; }

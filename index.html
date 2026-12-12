@@ -143,6 +143,10 @@
             <h3 class="block-title" id="processTitle">Analizando…</h3>
             <div class="progress" aria-hidden="true"><div id="progressBar"></div></div>
             <p class="tiny" id="progressLabel">—</p>
+            <div class="live-panel">
+              <canvas id="liveScope" class="live-scope" width="1200" height="200" aria-hidden="true"></canvas>
+              <ol class="live-steps" id="liveSteps" aria-live="polite"></ol>
+            </div>
           </div>
 
           <div class="result" id="result" hidden>

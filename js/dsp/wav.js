@@ -58,8 +58,19 @@ export function encodeWav(channels, sampleRate, { bitDepth = 24, dither = false 
   return buffer;
 }
 
-export function parseWav(arrayBuffer) {
+// Cabecera WAV sin decodificar las muestras: leer el formato de un archivo
+// largo no debe costar segundos en el hilo principal.
+export function parseWavInfo(arrayBuffer) {
   const view = new DataView(arrayBuffer);
+  const { fmt, dataSize } = scanWavHeader(view);
+  if (!fmt) throw new Error('WAV sin fmt/data');
+  const { format, channels: numChannels, sampleRate, bits } = fmt;
+  const bytesPerSample = bits / 8;
+  const frames = Math.floor(dataSize / (bytesPerSample * numChannels));
+  return { sampleRate, channels: numChannels, bitDepth: bits, format, duration: frames / sampleRate };
+}
+
+function scanWavHeader(view) {
   const tag = (offset) => String.fromCharCode(
     view.getUint8(offset),
     view.getUint8(offset + 1),
@@ -89,6 +100,12 @@ export function parseWav(arrayBuffer) {
     offset = body + size + (size & 1);
   }
   if (!fmt || dataOffset < 0) throw new Error('WAV sin fmt/data');
+  return { fmt, dataOffset, dataSize };
+}
+
+export function parseWav(arrayBuffer) {
+  const view = new DataView(arrayBuffer);
+  const { fmt, dataOffset, dataSize } = scanWavHeader(view);
   const { format, channels: numChannels, sampleRate, bits } = fmt;
   const bytesPerSample = bits / 8;
   const frames = Math.floor(dataSize / (bytesPerSample * numChannels));

@@ -23,13 +23,41 @@ async function collectJs(dir, out = []) {
 
 /* ---------- Empaquetador de modulos ES -> un unico script ---------- */
 
-async function bundleJs(entryId) {
+// Solo se conservan los modulos que el punto de entrada puede alcanzar.
+function reachableModules(entryId, modules) {
+  const seen = new Set();
+  const stack = [entryId];
+  const specRe = /^[ \t]*(?:import|export)[^\n]*?from\s*['"]([^'"]+)['"]/gm;
+  while (stack.length) {
+    const id = stack.pop();
+    if (seen.has(id) || !modules.has(id)) continue;
+    seen.add(id);
+    specRe.lastIndex = 0;
+    let match;
+    while ((match = specRe.exec(modules.get(id)))) {
+      const base = dirname(id) === '.' ? '' : `${dirname(id)}/`;
+      const joined = posix(join(base, match[1]));
+      const target = joined.startsWith('./') ? joined.slice(2) : joined;
+      if (modules.has(target)) stack.push(target);
+    }
+  }
+  return seen;
+}
+
+async function bundleJs(entryId, { prune = false } = {}) {
   const files = await collectJs(JS_ROOT);
   const modules = new Map();
   for (const file of files) {
     const id = posix(relative(JS_ROOT, file));
     const code = await readFile(file, 'utf8');
     modules.set(id, code);
+  }
+
+  if (prune) {
+    const keep = reachableModules(entryId, modules);
+    for (const id of [...modules.keys()]) {
+      if (!keep.has(id)) modules.delete(id);
+    }
   }
 
   const resolveFrom = (spec, fromId) => {
@@ -136,13 +164,16 @@ function stripPublicLinks(html) {
   return out;
 }
 
-function inlineAssets(html, css, favicon, bundle, texts = {}) {
+function inlineAssets(html, css, favicon, bundle, texts = {}, workerBundle = '') {
   let out = html;
   out = out.replace('<link rel="stylesheet" href="styles.css">', `<style>\n${css}\n  </style>`);
   out = out.replace('<link rel="icon" href="favicon.svg" type="image/svg+xml">',
     `<link rel="icon" href="data:image/svg+xml;base64,${favicon}" type="image/svg+xml">`);
+  const workerTag = workerBundle
+    ? `<script type="text/plain" id="tbt-worker-src">\n${workerBundle.replace(/<\/script/gi, '<\\/script')}\n  </script>\n  `
+    : '';
   out = out.replace('<script type="module" src="js/app.js"></script>',
-    `<script>\n${bundle.replace(/<\/script/gi, '<\\/script')}\n  </script>`);
+    `${workerTag}<script>\n${bundle.replace(/<\/script/gi, '<\\/script')}\n  </script>`);
   for (const [name, body] of Object.entries(texts)) {
     const uri = `data:text/plain;charset=utf-8;base64,${Buffer.from(body, 'utf8').toString('base64')}`;
     out = out.split(`href="${name}"`).join(`href="${uri}"`);
@@ -170,9 +201,14 @@ for (const name of fontFiles) {
 if (/url\(['"]fonts\//.test(css)) throw new Error('Quedan fuentes sin incrustar en el CSS');
 
 const bundle = await bundleJs('app.js');
+const workerBundle = await bundleJs('dsp/worker.js', { prune: true });
 const packagedHtml = stripPublicLinks(html);
+// El motor en worker va incrustado tambien en la version con carpetas: asi el
+// navegador lo puede crear incluso abriendo el archivo con doble clic.
+const folderHtml = packagedHtml.replace('<script type="module" src="js/app.js"></script>',
+  `<script type="text/plain" id="tbt-worker-src">\n${workerBundle.replace(/<\/script/gi, '<\\/script')}\n  </script>\n  <script type="module" src="js/app.js"></script>`);
 
-await writeFile(join(pkgDir, 'index.html'), packagedHtml, 'utf8');
+await writeFile(join(pkgDir, 'index.html'), folderHtml, 'utf8');
 await cp(join(root, 'styles.css'), join(pkgDir, 'styles.css'));
 await cp(join(root, 'favicon.svg'), join(pkgDir, 'favicon.svg'));
 await cp(join(root, 'js'), join(pkgDir, 'js'), { recursive: true });
@@ -252,7 +288,7 @@ const licenseText = await readFile(join(pkgDir, 'LICENCIA.txt'), 'utf8');
 const singleFile = inlineAssets(packagedHtml, css, faviconRaw.toString('base64'), bundle, {
   'LICENCIA.txt': licenseText,
   'LEEME-COMPRADOR.txt': readme,
-});
+}, workerBundle);
 await writeFile(join(pkgDir, `${PRODUCT}.html`), singleFile, 'utf8');
 
 /* ---------- ZIP ---------- */
@@ -283,4 +319,5 @@ await writeFile(join(root, 'dist', 'SHA256SUMS.txt'), `${checksum}  ${zipName}\n
 console.log(`${zipName}: ${(buffer.byteLength / 1048576).toFixed(2)} MB, ${files.length} archivos`);
 console.log(`${PRODUCT}.html: ${(Buffer.byteLength(singleFile) / 1024).toFixed(0)} KB (version de un archivo)`);
 console.log(`bundle JS: ${(Buffer.byteLength(bundle) / 1024).toFixed(0)} KB, ${(bundle.match(/__mods\[/g) || []).length} modulos`);
+console.log(`bundle worker: ${(Buffer.byteLength(workerBundle) / 1024).toFixed(0)} KB, ${(workerBundle.match(/__mods\[/g) || []).length} modulos`);
 console.log(`SHA-256 ${checksum}`);

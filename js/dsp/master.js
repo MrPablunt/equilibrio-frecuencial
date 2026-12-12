@@ -53,7 +53,7 @@ export function applyMasterChain(channels, fs, plan) {
   return { channels: out, kick, glue };
 }
 
-export function masterToTarget(channels, fs, plan) {
+export function masterToTarget(channels, fs, plan, onIteration) {
   const target = Number.isFinite(plan.targetLufs) ? plan.targetLufs : null;
   const ceilingDb = clamp(plan.limiter?.ceilingDb ?? -1, -6, -0.1);
   const lookaheadMs = clamp(plan.limiter?.lookaheadMs ?? 5, 1, 20);
@@ -90,6 +90,7 @@ export function masterToTarget(channels, fs, plan) {
       iterations: iter + 1,
       achievable: true,
     };
+    onIteration?.({ iteration: iter + 1, lufs, truePeakDb: tp, maxGrDb: lim.maxGr, gainDb });
     if (target === null || !Number.isFinite(lufs)) break;
     const err = target - lufs;
     if (Math.abs(err) <= 0.2) break;
@@ -119,6 +120,7 @@ export function masterSetToCommonTarget(renders, fs, {
   maxGrDb = 6,
   toleranceLu = 0.2,
   maxIterations = 5,
+  onProgress = null,
 } = {}) {
   if (!renders?.length) throw new Error('Sin pistas para nivelar');
   const ordered = [...targets].sort((a, b) => b - a);
@@ -129,15 +131,18 @@ export function masterSetToCommonTarget(renders, fs, {
       cache[index].set(target, masterToTarget(renders[index].channels, renderFs, {
         ...renders[index].plan,
         targetLufs: target,
-      }));
+      }, (info) => onProgress?.({ type: 'iteration', index, target, ...info })));
     }
-    return cache[index].get(target);
+    const result = cache[index].get(target);
+    onProgress?.({ type: 'render', index, target, lufs: result.lufs, maxGrDb: result.maxGrDb });
+    return result;
   };
 
   const stableTargets = renders.map((render, index) => {
     let target = ordered[ordered.length - 1];
     for (const candidate of ordered) {
       target = candidate;
+      onProgress?.({ type: 'candidate', index, target: candidate });
       if (renderAt(index, candidate).maxGrDb <= maxGrDb) break;
     }
     return target;

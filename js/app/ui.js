@@ -2,6 +2,7 @@ import * as dsp from '../dsp.js';
 import { RAP, STAGE_LABELS, state } from './state.js';
 import { $, clamp, escapeHtml, fmtHz, fmtNum, fmtSigned, presetName } from './format.js';
 import { drawSpectrum } from './spectrum.js';
+import { stopLivePipeline } from './livescope.js';
 
 let noticeTimer = null;
 export function setNotice(message, kind = '') {
@@ -31,6 +32,7 @@ export function showOnly(which) {
   $('presetStep').hidden = which !== 'preset';
   $('processing').hidden = which !== 'busy';
   $('result').hidden = which !== 'result';
+  if (which !== 'busy') stopLivePipeline();
   updateSteps(which === 'drop' ? 1 : which === 'result' ? 3 : 2);
 }
 
