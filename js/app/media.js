@@ -3,7 +3,7 @@ import { state } from './state.js';
 import { $, tick } from './format.js';
 import { setNotice, setStage, showOnly, showPresetStep, updatePresetButtons } from './ui.js';
 import { resetLivePipeline, setLiveSpectrum, updateLivePipeline } from './livescope.js';
-import { analyzeAudio } from './engine.js';
+import { analyzeAudio, generateDemoAudio } from './engine.js';
 import { ensureContext, stopPlayback } from './playback.js';
 import { processTracks } from './processing.js';
 import { track } from './telemetry.js';
@@ -137,8 +137,7 @@ export async function loadDemo() {
   await tick();
   try {
     const sampleRate = 44100;
-    const gen = dsp.generateRapDemo({ sampleRate, duration: 12, lowBoostDb: 6, seed: 777 });
-    const measured = await analyzeAudio(gen.channels, sampleRate, (event) => {
+    const measured = await generateDemoAudio({ sampleRate, duration: 12, lowBoostDb: 6, seed: 777 }, (event) => {
       setStage(event.title, 8 + (event.pct / 100) * 12, event.detail);
       updateLivePipeline(event);
     });

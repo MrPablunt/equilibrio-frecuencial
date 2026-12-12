@@ -1,4 +1,5 @@
 import { analyzeTrack, runMasterPipeline } from '../dsp/pipeline.js';
+import { generateRapDemo } from '../dsp/demo.js';
 
 // Cliente del motor en worker. La pagina principal solo recibe mensajes:
 // el audio se procesa en segundo plano y la interfaz nunca se congela.
@@ -98,6 +99,11 @@ function runLocal(type, payload, onProgress) {
     const analysis = analyzeTrack(payload.channels, payload.sampleRate, onProgress);
     return { channels: payload.channels, analysis };
   }
+  if (type === 'demo') {
+    const demo = generateRapDemo(payload.options);
+    const analysis = analyzeTrack(demo.channels, demo.sampleRate, onProgress);
+    return { channels: demo.channels, analysis, sampleRate: demo.sampleRate };
+  }
   return runMasterPipeline(payload, onProgress);
 }
 
@@ -123,4 +129,11 @@ export async function masterTracks(job, onProgress) {
     for (const ch of track.channels) transfer.push(ch.buffer);
   }
   return runJob('master', job, transfer, onProgress);
+}
+
+// La demo se sintetiza en el worker: son miles de muestras por nota y en el
+// hilo principal congelaba la pagina varios segundos.
+export async function generateDemoAudio(options, onProgress) {
+  const result = await runJob('demo', { options }, [], onProgress);
+  return { channels: result.channels, analysis: result.analysis, sampleRate: result.sampleRate };
 }
