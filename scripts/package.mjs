@@ -158,8 +158,11 @@ function stripPublicLinks(html) {
   out = out.replace(/\s*<a [^>]*href="https:\/\/github\.com\/MrPablunt\/[^"]*"[^>]*>[\s\S]*?<\/a>/g, '');
   // La copia vendida no habla con ningun servidor: se quita el endpoint de datos de uso.
   out = out.replace(/\s*<script>window\.TBT_USAGE_ENDPOINT[^<]*<\/script>/, '');
-  if (out.includes('TBT_USAGE_ENDPOINT') || out.includes('/functions/v1/app')) {
-    throw new Error('El paquete comercial no puede incluir el endpoint de datos de uso');
+  // El muro de comentarios tambien queda fuera: sin servidor no hay nada que listar.
+  out = out.replace(/\s*<div class="support-comments"[\s\S]*?<\/div>\s*<\/section>/, '\n      </section>');
+  if (out.includes('TBT_USAGE_ENDPOINT') || out.includes('TBT_COMMENTS_ENDPOINT')
+    || out.includes('/functions/v1/app') || out.includes('commentsBlock')) {
+    throw new Error('El paquete comercial no puede incluir endpoints del sitio');
   }
   return out;
 }
