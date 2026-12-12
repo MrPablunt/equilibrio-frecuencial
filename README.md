@@ -208,7 +208,7 @@ Cada archivo tiene una responsabilidad única y depende solo de las capas inferi
 | `server.mjs` | Servidor estático local en el puerto 8787 con guarda de traversal. |
 | `api/usage.mjs`, `api/usage/delete.mjs` | Funciones de Vercel que reenvían las métricas anónimas opt-in a la función del sitio principal. |
 | `api/comments.mjs`, `api/comments/delete.mjs` | Funciones de Vercel que reenvían el muro de comentarios (GET y POST) a la función del sitio principal. |
-| `scripts/package.mjs` | Empaquetador sin dependencias: agrupa los módulos ES en un HTML de un archivo (incluido el worker, embebido para que funcione con doble clic) y borra el recolector de datos de uso y el muro de comentarios del paquete comercial. |
+| `scripts/package.mjs` | Empaquetador sin dependencias: agrupa los módulos ES en un HTML de un archivo (incluido el worker, embebido para que funcione con doble clic) y borra del paquete comercial el script que fija los endpoints de datos de uso y del muro, el bloque del muro y cualquier ruta `/functions/v1`, en el HTML y en los bundles que se incrustan. |
 | `scripts/usage-summary.mjs` | Resumen de la base de datos de uso (conteos, desgloses y medias de mastering) a partir de una exportación. |
 | `scripts/measure-report.mjs` | Informe de verificación de la demo por preset: valores de las tablas del README, chasquidos antes y después, saltos de ganancia, muestras al techo y cruce con FFmpeg. |
 | `tests/dsp.test.mjs`, `tests/clicks.test.mjs`, `tests/zip.test.mjs`, `tests/usage-summary.test.mjs`, `tests/comments.test.mjs` | Verificación numérica, de flujo completo, nivel común, ausencia de chasquidos, ZIP, resumen de uso y reglas del muro de comentarios. |

@@ -156,7 +156,7 @@ function stripPublicLinks(html) {
   // La copia vendida no enlaza al repositorio: se quitan todos los anclas al codigo publico.
   out = out.replace(/\s*<a [^>]*href="https:\/\/github\.com\/MrPablunt\/[^"]*"[^>]*>[\s\S]*?<\/a>/g, '');
   // La copia vendida no habla con ningun servidor: se quita el endpoint de datos de uso.
-  out = out.replace(/\s*<script>window\.TBT_USAGE_ENDPOINT[^<]*<\/script>/, '');
+  out = out.replace(/\s*<script>window\.TBT_[A-Z_]+ENDPOINT[\s\S]*?<\/script>/, '');
   // El muro de comentarios tambien queda fuera: sin servidor no hay nada que listar.
   out = out.replace(/\s*<div class="support-comments"[\s\S]*?<\/div>\s*<\/section>/, '\n      </section>');
   if (out.includes('TBT_USAGE_ENDPOINT') || out.includes('TBT_COMMENTS_ENDPOINT')
@@ -204,6 +204,13 @@ if (/url\(['"]fonts\//.test(css)) throw new Error('Quedan fuentes sin incrustar 
 
 const bundle = await bundleJs('app.js');
 const workerBundle = await bundleJs('dsp/worker.js', { prune: true });
+// Lo que se quita del HTML son las asignaciones de rutas; el codigo inerte puede
+// leer la variable, pero en la copia vendida nunca encuentra con que llenarla.
+for (const [name, code] of [['app', bundle], ['worker', workerBundle]]) {
+  if (code.includes('/functions/v1') || /window\.TBT_(USAGE|COMMENTS)_ENDPOINT\s*=[^=]/.test(code)) {
+    throw new Error(`El bundle ${name} del paquete vendido incluye rutas de red`);
+  }
+}
 const packagedHtml = stripPublicLinks(html);
 // El motor en worker va incrustado tambien en la version con carpetas: asi el
 // navegador lo puede crear incluso abriendo el archivo con doble clic.
