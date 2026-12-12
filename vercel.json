@@ -6,6 +6,8 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "routes": [
+    { "src": "/functions/v1/app/api/comments/delete", "dest": "/api/comments/delete" },
+    { "src": "/functions/v1/app/api/comments", "dest": "/api/comments" },
     { "src": "/functions/v1/app/api/usage/delete", "dest": "/api/usage/delete" },
     { "src": "/functions/v1/app/api/usage", "dest": "/api/usage" },
     { "handle": "filesystem" }

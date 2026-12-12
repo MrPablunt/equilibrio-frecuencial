@@ -259,6 +259,25 @@
           <a class="control" href="https://paypal.me/MrPablunt" target="_blank" rel="noreferrer">PayPal</a>
           <a class="control" href="https://t.me/SongMasteringBot" target="_blank" rel="noreferrer">Telegram · Stars</a>
         </div>
+        <div class="support-comments" id="commentsBlock" hidden>
+          <div class="comments-head">
+            <h3 class="comments-title">Comentarios</h3>
+            <span class="tiny">Los que dejan quienes ya masterizaron aqui.</span>
+          </div>
+          <form id="commentForm" class="comment-form" autocomplete="off">
+            <input id="commentAuthor" class="comment-input comment-author-field" type="text" maxlength="24" placeholder="Nombre (opcional)" aria-label="Nombre para el comentario">
+            <div class="comment-line">
+              <textarea id="commentBody" class="comment-input comment-text" rows="1" maxlength="400" placeholder="Como te fue con el master" aria-label="Tu comentario"></textarea>
+              <button id="commentSend" class="control" type="submit">Publicar</button>
+            </div>
+            <div class="comment-foot">
+              <span id="commentChars" class="tiny">0/400</span>
+              <span id="commentMsg" class="tiny" role="status" aria-live="polite"></span>
+            </div>
+          </form>
+          <ul id="commentList" class="comment-list"></ul>
+          <p id="commentEmpty" class="tiny">Aun no hay comentarios: el tuyo puede abrir el muro.</p>
+        </div>
       </section>
     </section>
 
@@ -367,7 +386,7 @@
     </details>
   </footer>
 
-  <script>window.TBT_USAGE_ENDPOINT = '/functions/v1/app/api/usage';</script>
+  <script>window.TBT_USAGE_ENDPOINT = '/functions/v1/app/api/usage';window.TBT_COMMENTS_ENDPOINT = '/functions/v1/app/api/comments';</script>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>

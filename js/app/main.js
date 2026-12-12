@@ -9,6 +9,7 @@ import { showPresetStep } from './ui.js';
 import { drawSpectrum } from './spectrum.js';
 import { initHero } from './hero.js';
 import { initTelemetry } from './telemetry.js';
+import { initComments } from './comments.js';
 
 function setupDrop() {
   const drop = $('trackDrop');
@@ -45,6 +46,7 @@ function setupDrop() {
 function bind() {
   initHero();
   initTelemetry();
+  initComments();
   setupDrop();
   $('demoBtn').addEventListener('click', loadDemo);
   $('resetBtn').addEventListener('click', resetApp);

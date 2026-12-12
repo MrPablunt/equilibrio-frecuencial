@@ -117,7 +117,27 @@ Cruce externo con FFmpeg `ebur128=peak=true` sobre los WAV 24 bits exportados: *
 npm test
 ```
 
-**28/28 en verde**, ~16 s, con `node:test`. Incluyen FFT contra DFT directa, LUFS y true peak contra FFmpeg `ebur128`, WAV 24 bits ida y vuelta, corrección por referencia, glue, limitador, subgraves M/S, tres presets normalizados y distintos, corrección de perfil medida con cinco etapas, separación kick/808 con kick intacto, flujo rap automático completo con verificación externa del WAV exportado, nivel común de varias pistas, objetivo común que baja cuando una pista no aguanta el nivel, paridad numérica entre el pipeline del worker y la cadena clásica, ZIP de lote válido (firmas, CRC, nombres y contenido) y resumen de la base de uso (conteo, desgloses, medias de mastering y lista vacía). Si FFmpeg no está en la ruta esperada, las pruebas que lo usan se omiten y el resto corre igual.
+**35/35 en verde**, ~11 s, con `node:test`. Incluyen FFT contra DFT directa, LUFS y true peak contra FFmpeg `ebur128`, WAV 24 bits ida y vuelta, corrección por referencia, glue, limitador, subgraves M/S, tres presets normalizados y distintos, corrección de perfil medida con cinco etapas, separación kick/808 con kick intacto, flujo rap automático completo con verificación externa del WAV exportado, nivel común de varias pistas, objetivo común que baja cuando una pista no aguanta el nivel, paridad numérica entre el pipeline del worker y la cadena clásica, ZIP de lote válido (firmas, CRC, nombres y contenido), resumen de la base de uso (conteo, desgloses, medias de mastering y lista vacía) y reglas del muro de comentarios (texto en una línea, filtro de enlaces y fechas relativas). Si FFmpeg no está en la ruta esperada, las pruebas que lo usan se omiten y el resto corre igual.
+
+## Muro de comentarios
+
+Dentro de **Apoya el proyecto** hay un apartado de comentarios: quien usa la app deja cómo le fue y el muro se lo muestra a los demás. No hay cuentas: cada comentario se firma con el mismo UUID anónimo del registro de uso, así que **Borrar mis datos** elimina también sus comentarios del servidor y del equipo.
+
+Reglas que aplica la función del sitio (`site/functions/routes.mjs`) y que el cliente replica para avisar antes de enviar:
+
+| Regla | Valor |
+| --- | --- |
+| Largo del comentario | 4–400 caracteres, en una sola línea |
+| Largo del nombre | hasta 24 caracteres, opcional |
+| Enlaces, correos y usuarios de redes | rechazados |
+| Frecuencia | 60 s entre comentarios del mismo visitante |
+| Tope diario | 5 comentarios por visitante en 24 h |
+| Lista pública | últimas 40, orden descendente |
+| Borrado | solo el autor, probando su `visitor_id` |
+
+El texto se pinta siempre con `textContent`, nunca como HTML, y la tabla `site_comments` queda cerrada al público: únicamente la función del sitio (política `function_backend`) puede leerla o escribirse. Rutas: `GET /functions/v1/app/api/comments`, `POST /functions/v1/app/api/comments` y `POST /functions/v1/app/api/comments/delete`. En Vercel, `api/comments.mjs` y `api/comments/delete.mjs` reenvían con el `Origin` del sitio porque la pasarela de Qoder rechaza peticiones de otro origen.
+
+En la copia que se vende no hay muro: `scripts/package.mjs` borra el bloque y el Endpoint y falla si algo de eso sobrevive al empaquetado, y `initComments()` no muestra nada si no hay Endpoint configurado (tampoco en `localhost`).
 
 ## Motor en vivo (web worker)
 
@@ -163,17 +183,19 @@ Cada archivo tiene una responsabilidad única y depende solo de las capas inferi
 | `js/app/media.js` | Carga, decodificación, referencia, demo y reinicio. |
 | `js/app/files.js` | Descarga de blobs y exportación WAV. |
 | `js/app/report.js` | Informes JSON y ZIP del lote. |
+| `js/app/comments.js` | Muro de comentarios: carga el listado, publica, quita el propio y pinta todo con `textContent`; sin Endpoint el bloque queda oculto. |
 | `js/app/telemetry.js` | Registro local de uso, consentimiento, envío anónimo, descarga y borrado de los datos del visitante. |
 | `js/app/main.js` | Enlace de eventos y arranque. |
 | `js/app/hero.js` | Hero decorativo: trazado espectral generado en el navegador y control de ambiente. |
 | `js/zip.js` | Escritor ZIP sin compresión y sin dependencias (CRC32, cabeceras locales y centrales, EOCD) para el lote y para los datos de uso. |
 | `fonts/` | Manrope, Space Grotesk e IBM Plex Mono en woff2 con sus licencias OFL; se sirven en local. |
-| `index.html`, `styles.css` | Interfaz en español: hero, pasos, carga, elección de preset, panel de motor en vivo (espectro y etapas), resultado con lista del lote, vista Análisis y verificaciones y panel de datos de uso. |
+| `index.html`, `styles.css` | Interfaz en español: hero, pasos, carga, elección de preset, panel de motor en vivo (espectro y etapas), resultado con lista del lote, sección de donaciones con muro de comentarios, vista Análisis y verificaciones y panel de datos de uso. |
 | `server.mjs` | Servidor estático local en el puerto 8787 con guarda de traversal. |
 | `api/usage.mjs`, `api/usage/delete.mjs` | Funciones de Vercel que reenvían las métricas anónimas opt-in a la función del sitio principal. |
-| `scripts/package.mjs` | Empaquetador sin dependencias: agrupa los módulos ES en un HTML de un archivo (incluido el worker, embebido para que funcione con doble clic) y borra el recolector de datos de uso del paquete comercial. |
+| `api/comments.mjs`, `api/comments/delete.mjs` | Funciones de Vercel que reenvían el muro de comentarios (GET y POST) a la función del sitio principal. |
+| `scripts/package.mjs` | Empaquetador sin dependencias: agrupa los módulos ES en un HTML de un archivo (incluido el worker, embebido para que funcione con doble clic) y borra el recolector de datos de uso y el muro de comentarios del paquete comercial. |
 | `scripts/usage-summary.mjs` | Resumen de la base de datos de uso (conteos, desgloses y medias de mastering) a partir de una exportación. |
-| `tests/dsp.test.mjs`, `tests/zip.test.mjs`, `tests/usage-summary.test.mjs` | Verificación numérica, de flujo completo, nivel común, ZIP y resumen de uso. |
+| `tests/dsp.test.mjs`, `tests/zip.test.mjs`, `tests/usage-summary.test.mjs`, `tests/comments.test.mjs` | Verificación numérica, de flujo completo, nivel común, ZIP, resumen de uso y reglas del muro de comentarios. |
 
 ## Alcance
 
