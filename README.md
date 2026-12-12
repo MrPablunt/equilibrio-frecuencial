@@ -117,7 +117,22 @@ Cruce externo con FFmpeg `ebur128=peak=true` sobre los WAV 24 bits exportados: *
 npm test
 ```
 
-**27/27 en verde**, ~12 s, con `node:test`. Incluyen FFT contra DFT directa, LUFS y true peak contra FFmpeg `ebur128`, WAV 24 bits ida y vuelta, corrección por referencia, glue, limitador, subgraves M/S, tres presets normalizados y distintos, corrección de perfil medida con cinco etapas, separación kick/808 con kick intacto, flujo rap automático completo con verificación externa del WAV exportado, nivel común de varias pistas, objetivo común que baja cuando una pista no aguanta el nivel, ZIP de lote válido (firmas, CRC, nombres y contenido) y resumen de la base de uso (conteo, desgloses, medias de mastering y lista vacía). Si FFmpeg no está en la ruta esperada, las pruebas que lo usan se omiten y el resto corre igual.
+**28/28 en verde**, ~16 s, con `node:test`. Incluyen FFT contra DFT directa, LUFS y true peak contra FFmpeg `ebur128`, WAV 24 bits ida y vuelta, corrección por referencia, glue, limitador, subgraves M/S, tres presets normalizados y distintos, corrección de perfil medida con cinco etapas, separación kick/808 con kick intacto, flujo rap automático completo con verificación externa del WAV exportado, nivel común de varias pistas, objetivo común que baja cuando una pista no aguanta el nivel, paridad numérica entre el pipeline del worker y la cadena clásica, ZIP de lote válido (firmas, CRC, nombres y contenido) y resumen de la base de uso (conteo, desgloses, medias de mastering y lista vacía). Si FFmpeg no está en la ruta esperada, las pruebas que lo usan se omiten y el resto corre igual.
+
+## Motor en vivo (web worker)
+
+Todo el audio se procesa en un **web worker**, nunca en el hilo principal: la página no se congela y el usuario ve el proceso mientras ocurre. El worker recibe los `Float32Array` por transferencia (sin copias) y devuelve los canales originales y los masterizados; si el navegador no puede crearlo, la app cae al hilo principal sin perder el audio.
+
+El motor emite eventos con etapa, porcentaje y banda de frecuencia en trabajo. La interfaz los pinta en un panel en vivo: espectro medido contra la curva objetivo en eje logarítmico (20 Hz–20 kHz), una banda que se desplaza sobre la zona que el motor está tocando y la lista de etapas con su detalle real (umbral del glue, golpes de kick detectados, GR y LUFS de cada candidato del limitador).
+
+| Archivo | Rol |
+| --- | --- |
+| `js/dsp/pipeline.js` | Cadena del worker: análisis, plan, EQ → M/S → kick → glue → saturación → limitador y nivel común, con eventos de progreso. |
+| `js/dsp/worker.js` | Worker: analiza, sintetiza la demo y masteriza, devolviendo el audio por transferencia. |
+| `js/app/engine.js` | Cliente del worker: handshake, trabajos en cola y respaldo en el hilo principal. |
+| `js/app/livescope.js` | Panel en vivo: espectro, banda de foco y lista de etapas. |
+
+Medido en Chrome con una pista de 90 s: hueco máximo del hilo principal **0,9–1,5 s** (antes de este cambio, 35–40 s de bloqueo con el diálogo de «esta página no responde»), **11 transiciones de etapa** en vivo y 0 errores de consola. La demo sintética, que antes se armaba en la página y la congelaba casi 11 s, también se genera en el worker: hueco máximo **0,5 s** con el mismo resultado (−11,4 LUFS · −1,4 dBTP · LRA 0,4).
 
 ## Estructura
 
@@ -132,6 +147,8 @@ Cada archivo tiene una responsabilidad única y depende solo de las capas inferi
 | `js/dsp/loudness.js` | LUFS BS.1770-4, LRA EBU Tech 3342, true peak 4×, picos, DC, correlación y clipping. |
 | `js/dsp/dynamics.js` | Mono M/S de graves, separación kick/808, glue, saturación y limitador con lookahead. |
 | `js/dsp/master.js` | Cadena maestra, objetivo adaptativo, nivel común del lote y análisis final. |
+| `js/dsp/pipeline.js` | Cadena del worker con eventos de progreso por etapa y banda de frecuencia. |
+| `js/dsp/worker.js` | Worker de audio: análisis, demo sintética y masterizado por transferencia. |
 | `js/dsp/wav.js` | Lectura y escritura WAV PCM 16/24/32f. |
 | `js/dsp/demo.js` | Demos sintéticas deterministas. |
 | `js/app.js` | Punto de entrada; delega el arranque en `js/app/main.js`. |
@@ -141,6 +158,8 @@ Cada archivo tiene una responsabilidad única y depende solo de las capas inferi
 | `js/app/spectrum.js` | Dibujo de las curvas y la desviación frente al objetivo. |
 | `js/app/playback.js` | Contexto Web Audio, A/B compensado en volumen y parada. |
 | `js/app/processing.js` | Análisis, plan, cadena, objetivo adaptativo y nivel común. |
+| `js/app/engine.js` | Cliente del worker de audio, con respaldo en el hilo principal. |
+| `js/app/livescope.js` | Panel en vivo: espectro medido, banda de foco y lista de etapas. |
 | `js/app/media.js` | Carga, decodificación, referencia, demo y reinicio. |
 | `js/app/files.js` | Descarga de blobs y exportación WAV. |
 | `js/app/report.js` | Informes JSON y ZIP del lote. |
@@ -149,10 +168,10 @@ Cada archivo tiene una responsabilidad única y depende solo de las capas inferi
 | `js/app/hero.js` | Hero decorativo: trazado espectral generado en el navegador y control de ambiente. |
 | `js/zip.js` | Escritor ZIP sin compresión y sin dependencias (CRC32, cabeceras locales y centrales, EOCD) para el lote y para los datos de uso. |
 | `fonts/` | Manrope, Space Grotesk e IBM Plex Mono en woff2 con sus licencias OFL; se sirven en local. |
-| `index.html`, `styles.css` | Interfaz en español: hero, pasos, carga, elección de preset, progreso, resultado con lista del lote, vista Análisis y verificaciones y panel de datos de uso. |
+| `index.html`, `styles.css` | Interfaz en español: hero, pasos, carga, elección de preset, panel de motor en vivo (espectro y etapas), resultado con lista del lote, vista Análisis y verificaciones y panel de datos de uso. |
 | `server.mjs` | Servidor estático local en el puerto 8787 con guarda de traversal. |
 | `api/usage.mjs`, `api/usage/delete.mjs` | Funciones de Vercel que reenvían las métricas anónimas opt-in a la función del sitio principal. |
-| `scripts/package.mjs` | Empaquetador sin dependencias: agrupa los módulos ES en un HTML de un archivo y borra el recolector de datos de uso del paquete comercial. |
+| `scripts/package.mjs` | Empaquetador sin dependencias: agrupa los módulos ES en un HTML de un archivo (incluido el worker, embebido para que funcione con doble clic) y borra el recolector de datos de uso del paquete comercial. |
 | `scripts/usage-summary.mjs` | Resumen de la base de datos de uso (conteos, desgloses y medias de mastering) a partir de una exportación. |
 | `tests/dsp.test.mjs`, `tests/zip.test.mjs`, `tests/usage-summary.test.mjs` | Verificación numérica, de flujo completo, nivel común, ZIP y resumen de uso. |
 
