@@ -34,16 +34,6 @@
         </span>
         <h1>TBT Mastering Bot</h1>
       </div>
-      <div class="masthead-actions">
-        <a class="control" href="https://github.com/MrPablunt/equilibrio-frecuencial" target="_blank" rel="noreferrer">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="17" height="17" aria-hidden="true"><path d="m8 8-4 4 4 4m8-8 4 4-4 4m-2-11-4 14" /></svg>
-          <span class="hide-sm">Código</span>
-        </a>
-        <button id="methodBtn" class="control" type="button" aria-controls="view-method" aria-expanded="false">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="17" height="17" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v17H6a2 2 0 0 1 0-4h13M8 7h7m-7 4h5" /></svg>
-          <span>Análisis</span>
-        </button>
-      </div>
     </div>
   </header>
 
@@ -281,83 +271,7 @@
       </section>
     </section>
 
-    <section class="view" id="view-method" hidden>
-      <article class="method instrument">
-        <div class="method-head">
-          <h2 class="block-title">Análisis</h2>
-          <button id="backBtn" class="link-btn" type="button">Volver</button>
-        </div>
 
-        <h3>Qué hace</h3>
-        <p>Analiza la pista por tercios de octava, mide su balance frente al objetivo, corrige solo el desvío medido y entrega el master con su medición. No hay controles que ajustar: el objetivo sale del preset elegido o de tu propia referencia.</p>
-
-        <h3>Cadena de mastering</h3>
-        <ol class="chain-list">
-          <li><strong>EQ:</strong> residuos fuera de 20 Hz–20 kHz y corrección medida.</li>
-          <li><strong>Campo estéreo:</strong> subgraves en mono y trabajo M/S.</li>
-          <li><strong>Dinámica:</strong> compresor glue 3:1 con 2–4 dB de reducción.</li>
-          <li><strong>Color:</strong> saturación paralela, ligera.</li>
-          <li><strong>Limitador:</strong> true peak a −1 dBTP y objetivo de LUFS.</li>
-        </ol>
-
-        <h3>Presets</h3>
-        <p>Grave, Clara y Brillo son presets propios de la app. Si cargas una referencia, su espectro sustituye al preset.</p>
-        <div class="table-wrap">
-          <table class="method-table">
-            <thead><tr><th>Preset</th><th>Carácter</th><th>Inclinación propia</th><th>Curva objetivo (40 Hz · 80 Hz · 3 kHz · 12,5 kHz)</th></tr></thead>
-            <tbody>
-              <tr><td>Grave</td><td>808 profundo y graves con peso; el kick conserva su hueco.</td><td>+1,2 dB shelf 80 Hz · −0,6 dB shelf 10 kHz</td><td>−12,8 · −6,6 · −23,1 · −29,8 dB</td></tr>
-              <tr><td>Clara</td><td>Voz y caja al frente; graves contenidos y definidos.</td><td>−0,6 dB shelf 80 Hz · +1,0 dB campana 3 kHz</td><td>−14,4 · −6,8 · −19,4 · −27,7 dB</td></tr>
-              <tr><td>Brillo</td><td>Aire y presencia; arriba abierto sin perder cuerpo.</td><td>−0,6 dB shelf 80 Hz · +1,6 dB shelf 10 kHz</td><td>−14,1 · −6,8 · −19,9 · −25,9 dB</td></tr>
-            </tbody>
-          </table>
-        </div>
-
-        <h3>Kick y 808</h3>
-        <p>Cuando el kick golpea, la app aparta temporalmente el sub del 808 para que el ataque no se enmascare. El corte es fijo y solo cambia la mezcla, así que el cuerpo del kick queda intacto y el hueco se abre en el sub.</p>
-
-        <h3>Lote</h3>
-        <p>Cada pista se analiza y corrige por separado, con su propio EQ, su corte kick/808 y su glue. Solo se comparte el nivel final: el objetivo del lote es el más alto que alcanzan todas sin superar 6 dB de reducción del limitador, con una tolerancia de 0,2 LU.</p>
-
-        <h3>Verificación medida</h3>
-        <p>Demo sintética determinista de 12 s a 140 BPM (808, kick, clap, hats, pad y capa vocal), con los graves realzados a propósito: la pista de partida mide −19,90 LUFS · −6,00 dBTP con un crest de 13,9 dB.</p>
-        <div class="table-wrap">
-          <table class="method-table">
-            <thead><tr><th>Preset</th><th>Corrección medida (sub · kick · barro · presencia · aire)</th><th>Glue</th><th>Kick / 808</th><th>Objetivo → aplicado</th><th>True peak · LRA</th><th>Desviación final</th></tr></thead>
-            <tbody>
-              <tr><td>Grave</td><td>−2,2 · +2,5 · −1,0 · +3,0 · +3,5 dB</td><td>−17,4 dBFS · 3,0 dB · 35 %</td><td>2,5 dB · 30 % · 14 disparos</td><td>−9,5 → −11,4 LUFS</td><td>−1,40 dBTP · 0,36 LU</td><td>2,43 dB RMS</td></tr>
-              <tr><td>Clara</td><td>−3,9 · +2,5 · +0,4 · +3,0 · +3,5 dB</td><td>−19,4 dBFS · 3,2 dB · 40 %</td><td>3,5 dB · 34 % · 14 disparos</td><td>−9,5 → −11,3 LUFS</td><td>−1,40 dBTP · 0,29 LU</td><td>3,33 dB RMS</td></tr>
-              <tr><td>Brillo</td><td>−3,6 · +2,5 · +0,2 · +3,0 · +3,5 dB</td><td>−19,2 dBFS · 3,2 dB · 39 %</td><td>3,0 dB · 32 % · 14 disparos</td><td>−9,5 → −11,5 LUFS</td><td>−1,40 dBTP · 0,28 LU</td><td>3,52 dB RMS</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <p>Los tres masters quedan con 0 muestras al techo. El cruce externo con FFmpeg <code>ebur128</code> sobre los WAV 24 bits exportados coincide con el medidor propio dentro de 0,1 LU.</p>
-
-        <h3>Qué incluye y qué no</h3>
-        <div class="table-wrap">
-          <table class="method-table">
-            <thead><tr><th>Elemento</th><th>Estado</th><th>Detalle</th></tr></thead>
-            <tbody>
-              <tr><td>Análisis por tercios de octava y flujo automático</td><td class="ok-cell">Implementado</td><td>FFT propia, Welch, nivel relativo al total; sin controles manuales.</td></tr>
-              <tr><td>Corrección contra tres presets o referencia propia</td><td class="ok-cell">Implementado</td><td>La referencia sustituye al preset.</td></tr>
-              <tr><td>Separación dinámica kick / 808</td><td class="ok-cell">Implementado</td><td>Corte fijo en 45 Hz sobre el golpe; el cuerpo del kick queda intacto.</td></tr>
-              <tr><td>HPF 20 Hz / LPF 20 kHz y subgraves a mono</td><td class="ok-cell">Implementado</td><td>Butterworth de 4.º orden y crossover M/S a 120 Hz.</td></tr>
-              <tr><td>Compresor glue 3:1, saturación y limitador final</td><td class="ok-cell">Implementado</td><td>True peak 4×, techo −1 dBTP y objetivo de LUFS adaptativo.</td></tr>
-              <tr><td>Lote nivelado y ZIP</td><td class="ok-cell">Implementado</td><td>WAV 24 bits más informe del lote.</td></tr>
-              <tr><td>Curvas objetivo exactas por género</td><td class="no-cell">No incluidas</td><td>Grave, Clara y Brillo son presets declarados; la referencia define el objetivo real.</td></tr>
-              <tr><td>Controles manuales de cadena</td><td class="no-cell">No incluidos</td><td>Flujo único: la cadena se deriva del análisis.</td></tr>
-            </tbody>
-          </table>
-        </div>
-
-        <h3>Medición</h3>
-        <p>LUFS según ITU-R BS.1770-4, LRA según EBU Tech 3342 y true peak por sobremuestreo 4×. Medición propia: no sustituye un medidor certificado.</p>
-
-        <div class="callout">
-          <strong>Límite honesto:</strong> Grave, Clara y Brillo son presets propios de la app, se declaran como tales y se sustituyen por tu referencia cuando la cargas. Las curvas objetivo exactas por género no están incluidas: la referencia define el objetivo real. No hay datos inventados.
-        </div>
-      </article>
-    </section>
   </main>
 
   <footer class="footer">

@@ -146,7 +146,6 @@ async function bundleJs(entryId, { prune = false } = {}) {
 
 function stripPublicLinks(html) {
   let out = html;
-  out = out.replace(/\s*<a class="control" href="https:\/\/github\.com\/MrPablunt\/[^"]*"[\s\S]*?<\/a>/, '');
   out = out.replace(/<a class="repo-card" href="https:\/\/github\.com\/MrPablunt\/[^"]*"[\s\S]*?<\/a>/,
     `<div class="repo-card">
             <span class="repo-label">Un solo archivo</span>

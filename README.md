@@ -4,7 +4,7 @@ Master automático de rap en una sola pantalla. Arrastras una pista o varias, el
 
 Implementación propia con motor DSP propio: mezcla y master como un solo proceso, analizador de espectro como herramienta central, referencia del género como plano sonoro y cadena EQ → estéreo/M-S → glue → saturación → limitador.
 
-No reproduce material de pago, curvas propietarias ni tablas de ecualización de terceros. Las mediciones, presets y reglas aplicadas están documentados en la vista **Análisis y verificaciones** de la app.
+No reproduce material de pago, curvas propietarias ni tablas de ecualización de terceros. Las mediciones, presets y reglas aplicadas están documentadas en este README.
 
 ## Ejecutar
 
@@ -189,7 +189,7 @@ Cada archivo tiene una responsabilidad única y depende solo de las capas inferi
 | `js/app/hero.js` | Hero decorativo: trazado espectral generado en el navegador y control de ambiente. |
 | `js/zip.js` | Escritor ZIP sin compresión y sin dependencias (CRC32, cabeceras locales y centrales, EOCD) para el lote y para los datos de uso. |
 | `fonts/` | Manrope, Space Grotesk e IBM Plex Mono en woff2 con sus licencias OFL; se sirven en local. |
-| `index.html`, `styles.css` | Interfaz en español: hero, pasos, carga, elección de preset, panel de motor en vivo (espectro y etapas), resultado con lista del lote, sección de donaciones con muro de comentarios, vista Análisis y verificaciones y panel de datos de uso. |
+| `index.html`, `styles.css` | Interfaz en español: hero, pasos, carga, elección de preset, panel de motor en vivo (espectro y etapas), resultado con lista del lote, sección de donaciones con muro de comentarios y panel de datos de uso. El encabezado lleva solo la marca: sin botones de código ni de análisis. |
 | `server.mjs` | Servidor estático local en el puerto 8787 con guarda de traversal. |
 | `api/usage.mjs`, `api/usage/delete.mjs` | Funciones de Vercel que reenvían las métricas anónimas opt-in a la función del sitio principal. |
 | `api/comments.mjs`, `api/comments/delete.mjs` | Funciones de Vercel que reenvían el muro de comentarios (GET y POST) a la función del sitio principal. |
@@ -201,7 +201,7 @@ Cada archivo tiene una responsabilidad única y depende solo de las capas inferi
 
 Incluido: análisis automático por tercios de octava, tres presets declarados o referencia propia, EQ de cinco etapas con topes más inclinación de carácter, separación dinámica kick/808, HPF/LPF, subgraves a mono, glue 3:1 con 2–4 dB, saturación, limitador con true peak, objetivo de LUFS adaptativo, lotes de varias pistas nivelados a un LUFS común, A/B por pista, WAV 24/16 bits, informe JSON y ZIP del lote con informe.
 
-No incluido y declarado como tal en la app: compresión multibanda, curvas objetivo exactas por género y controles manuales de cadena. Grave, Clara y Brillo son presets de esta implementación; la referencia propia define el objetivo real cuando se carga. La nivelación de lote es una política de esta app.
+No incluido y declarado como tal aquí: compresión multibanda, curvas objetivo exactas por género y controles manuales de cadena. Grave, Clara y Brillo son presets de esta implementación; la referencia propia define el objetivo real cuando se carga. La nivelación de lote es una política de esta app.
 
 ## Autoría y marca
 

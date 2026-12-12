@@ -174,7 +174,6 @@ main {
 
 .emblem-sm { width: 34px; height: 34px; }
 
-.masthead-actions { display: flex; flex: none; align-items: center; gap: 10px; }
 
 /* ---------- Vista ---------- */
 
@@ -420,7 +419,7 @@ main {
 }
 
 .preset-step { padding: 20px; }
-.preset-step h2, .result h2, .method-head h2 { font-family: var(--font-display); font-weight: 500; letter-spacing: -.045em; }
+.preset-step h2, .result h2 { font-family: var(--font-display); font-weight: 500; letter-spacing: -.045em; }
 .preset-step .lead { margin-bottom: 16px; }
 
 .presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 14px; }
@@ -775,29 +774,6 @@ main {
   .comment-line .control { width: 100%; }
 }
 
-/* ---------- Análisis ---------- */
-
-.method { padding: 24px; }
-.method-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
-.method h3 { margin: 22px 0 8px; color: var(--ink); font: 500 calc(18px * var(--site-type, 1)) / 1.4 var(--font-display); }
-.method p { color: var(--muted); font-size: 14px; line-height: 1.7; margin-bottom: 10px; }
-.method strong { color: var(--ink); }
-.method .source-line { font-size: 13px; }
-.method a { color: var(--accent); }
-.method blockquote { margin: 0 0 12px; padding: 14px 16px; border-left: 2px solid var(--accent-deep); background: var(--inset); color: var(--muted); font-size: 14px; line-height: 1.7; border-radius: 0 var(--radius) var(--radius) 0; }
-.method blockquote cite { display: block; margin-top: 10px; color: var(--muted); font-style: normal; font-size: 13px; }
-.chain-list { margin: 0 0 12px; padding-left: 1.5em; list-style: decimal; }
-.chain-list li { padding: 6px 0; color: var(--muted); font-size: 14px; line-height: 1.65; }
-.chain-list li::marker { color: var(--accent-deep); font: 500 13px/1.65 var(--font-mono); }
-.method-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 12px; }
-.method-table th, .method-table td { padding: 8px 10px; border: 1px solid var(--line-soft); text-align: left; vertical-align: top; }
-.method-table th { color: var(--muted); font: 600 12px/1.4 var(--font-mono); letter-spacing: .06em; text-transform: uppercase; }
-.method-table td { color: var(--muted); }
-.method-table .ok-cell { color: var(--accent); }
-.method-table .no-cell { color: var(--amber); }
-.callout { margin-top: 16px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--inset); color: var(--muted); font-size: 14px; line-height: 1.65; }
-.callout strong { color: var(--ink); }
-
 /* ---------- Pie ---------- */
 
 .footer {
@@ -833,7 +809,6 @@ main {
 /* ---------- Adaptación ---------- */
 
 @media (min-width: 640px) {
-  .hide-sm { display: inline; }
   main { padding: calc(28px * var(--site-space, 1)) calc(32px * var(--site-space, 1)) calc(40px * var(--site-space, 1)); }
   .masthead-inner { padding: 12px 32px; }
   .hero-surface { padding: 32px 36px 24px; }
