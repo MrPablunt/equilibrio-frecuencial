@@ -18,6 +18,12 @@ export const fmtSigned = (v, digits = 1) => {
   if (!Number.isFinite(v)) return '—';
   return `${v > 0 ? '+' : ''}${v.toFixed(digits)}`;
 };
+export const fmtTime = (s) => {
+  const t = Math.max(0, Number.isFinite(s) ? s : 0);
+  const m = Math.floor(t / 60);
+  const rest = (t - m * 60).toFixed(1).padStart(4, '0').replace('.', ',');
+  return `${m}:${rest}`;
+};
 export const fmtHz = (v) => {
   if (v >= 1000) {
     const k = v / 1000;

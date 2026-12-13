@@ -1,6 +1,6 @@
 import * as dsp from '../dsp.js';
 import { state } from './state.js';
-import { $ } from './format.js';
+import { $, fmtTime } from './format.js';
 import { setNotice, updateABButtons } from './ui.js';
 
 export function ensureContext() {
@@ -20,6 +20,14 @@ function makeBuffer(channels, sampleRate) {
 }
 
 const FADE_S = 0.012;
+
+// El punto de reanudacion se hereda entre las dos versiones: si el master es unas
+// muestras mas corto, el offset valido se pierde y conviene volver al principio.
+export function clampOffset(offset, duration) {
+  if (!Number.isFinite(offset) || offset <= 0) return 0;
+  if (!Number.isFinite(duration) || duration - offset < 0.02) return 0;
+  return offset;
+}
 
 // Parar una fuente a mitad de onda deja un escalon: es el chasquido al cambiar de A
 // a B. Se baja el volumen en 12 ms y la fuente se suelta despues.
@@ -46,24 +54,39 @@ function releaseSource(source, gainNode) {
   }, 160);
 }
 
-export function stopPlayback(update = true) {
+function releaseCurrent() {
   if (state.source) {
     releaseSource(state.source, state.gainNode);
     state.source = null;
   }
   state.gainNode = null;
   state.playing = null;
+}
+
+// Parar si vuelve al principio; cambiar de A a B no pasa por aqui y conserva el punto.
+export function stopPlayback(update = true) {
+  releaseCurrent();
+  state.playhead = 0;
+  state.startedAt = 0;
   if (update) updateABButtons();
+}
+
+function currentPosition() {
+  if (!state.playing || !state.source || !state.ctx) return state.playhead;
+  return state.ctx.currentTime - state.startedAt;
 }
 
 export async function play(kind) {
   try {
+    if (state.playing === kind) return;
     const ctx = ensureContext();
     await ctx.resume();
-    stopPlayback(false);
+    const resumeFrom = currentPosition();
+    releaseCurrent();
     const data = kind === 'original' ? state.track : state.processed;
     if (!data) return;
     if (!data.buffer) data.buffer = makeBuffer(data.channels, data.sampleRate);
+    const offset = clampOffset(resumeFrom, data.buffer.duration);
     const source = ctx.createBufferSource();
     source.buffer = data.buffer;
     const gain = ctx.createGain();
@@ -72,9 +95,12 @@ export async function play(kind) {
       gainDb = state.processed.analysis.lufs - state.track.analysis.lufs;
       const maxDb = -0.1 - state.track.analysis.truePeak;
       if (gainDb > maxDb) gainDb = maxDb;
-      $('abNote').textContent = `A/B compensado en volumen: el original suena ${gainDb >= 0 ? '+' : ''}${gainDb.toFixed(1)} dB para igualar al master.`;
+      $('abNote').textContent = `A/B compensado en volumen: el original suena ${gainDb >= 0 ? '+' : ''}${gainDb.toFixed(1)} dB para igualar al master.`
+        + (offset > 0 ? ` Sigue en ${fmtTime(offset)}.` : '');
     } else {
-      $('abNote').textContent = 'Reproduciendo el master procesado.';
+      $('abNote').textContent = offset > 0
+        ? `Reproduciendo el master desde ${fmtTime(offset)}, por el mismo punto.`
+        : 'Reproduciendo el master procesado.';
     }
     // Entrar ya con el nivel completo también corta: se sube en la misma rampa.
     const now = ctx.currentTime;
@@ -87,13 +113,17 @@ export async function play(kind) {
         state.source = null;
         state.gainNode = null;
         state.playing = null;
+        state.playhead = 0;
+        state.startedAt = 0;
         $('abNote').textContent = 'Reproducción terminada.';
         updateABButtons();
       }
     };
-    source.start();
+    source.start(now, offset);
     state.source = source;
     state.gainNode = gain;
+    state.startedAt = now - offset;
+    state.playhead = offset;
     state.playing = kind;
     updateABButtons();
   } catch (error) {
