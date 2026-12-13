@@ -70,8 +70,8 @@ export function masterToTarget(channels, fs, plan, onIteration) {
       releaseMs,
     });
     let final = lim.channels;
-    // Margen de 0,4 dB: el estimador propio de 4x puede quedarse corto frente a
-    // medidores externos en material muy limitado; entregamos por debajo del techo.
+    // Margen de 0,4 dB: aun con el interpolador correcto, medidores externos distintos
+    // pueden leer unas centésimas más; entregamos por debajo del techo.
     const guardDb = ceilingDb - 0.4;
     let tp = truePeakEstimate(final);
     if (tp > guardDb + 0.001) {

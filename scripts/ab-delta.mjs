@@ -5,6 +5,7 @@ import { analyze, applyEqStage, masterToTarget } from '../js/dsp/master.js';
 import { PRESETS, presetCharacterStages, suggestProfileCorrection } from '../js/dsp/presets.js';
 import { dbToGain, scaleChannels } from '../js/dsp/core.js';
 import { estimateGlueThreshold, glueCompressor, kickBassSeparate, monoLows, saturate } from '../js/dsp/dynamics.js';
+import { harshnessStages } from '../js/dsp/spectrum.js';
 import { GLUE_TARGET_GR } from "../js/dsp/pipeline.js";
 import { RAP } from '../js/app/state.js';
 
@@ -13,7 +14,7 @@ const r1 = (v) => (Number.isFinite(v) ? Math.round(v * 10) / 10 : NaN);
 function chain(track, preset, targetBands) {
   const fs = track.sampleRate;
   const correction = suggestProfileCorrection(track.analysis.bands, targetBands, { fs });
-  const stages = [...correction.stages, ...presetCharacterStages(preset)];
+  const stages = [...correction.stages, ...harshnessStages(track.channels, fs), ...presetCharacterStages(preset)];
   const plan = {
     hpf: { on: true, freq: 20 },
     lpf: { on: true, freq: 20000 },

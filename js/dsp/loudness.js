@@ -97,28 +97,33 @@ export function loudnessRange(channels, fs) {
   return Math.max(0, percentile(values, 0.9) - percentile(values, 0.1));
 }
 
-// Interpolador sinc ventaneado por fases (4x por defecto) para picos entre muestras.
+// Interpolador sinc ventaneado por fases para picos entre muestras. Se generan las
+// dos mitades de cada fraccion (+p/os y -p/os) porque el pico continuo suele caer en
+// la rampa que sube al maximo local, no despues de el.
 let tpKernelCache = null;
-function truePeakKernel(oversample = 4, taps = 16) {
+function truePeakKernel(oversample = 4, taps = 32) {
   const key = `${oversample}:${taps}`;
   if (tpKernelCache?.key === key) return tpKernelCache.phases;
   const half = taps / 2;
   const phases = [];
   for (let p = 1; p < oversample; p++) {
-    const h = new Float64Array(taps);
-    let sum = 0;
-    for (let k = 0; k < taps; k++) {
-      const j = k - half + 1;
-      const x = j - p / oversample;
-      const sinc = Math.abs(x) < 1e-9 ? 1 : Math.sin(Math.PI * x) / (Math.PI * x);
-      const w = Math.abs(x) <= half
-        ? 0.42 + 0.5 * Math.cos((Math.PI * x) / half) + 0.08 * Math.cos((2 * Math.PI * x) / half)
-        : 0;
-      h[k] = sinc * w;
-      sum += h[k];
+    for (const sign of [1, -1]) {
+      const off = (sign * p) / oversample;
+      const h = new Float64Array(taps);
+      let sum = 0;
+      for (let k = 0; k < taps; k++) {
+        const j = k - half + 1;
+        const x = j - off;
+        const sinc = Math.abs(x) < 1e-9 ? 1 : Math.sin(Math.PI * x) / (Math.PI * x);
+        const w = Math.abs(x) <= half
+          ? 0.42 + 0.5 * Math.cos((Math.PI * x) / half) + 0.08 * Math.cos((2 * Math.PI * x) / half)
+          : 0;
+        h[k] = sinc * w;
+        sum += h[k];
+      }
+      for (let k = 0; k < taps; k++) h[k] /= sum;
+      phases.push({ h, half });
     }
-    for (let k = 0; k < taps; k++) h[k] /= sum;
-    phases.push({ h, half });
   }
   tpKernelCache = { key, phases };
   return phases;
@@ -135,10 +140,11 @@ export function truePeakEstimate(channels, { oversample = 4 } = {}) {
   if (maxAbs < 1e-9) return -Infinity;
   let peak = maxAbs;
   const threshold = maxAbs * 0.2;
-  const phases = truePeakKernel(oversample, 16);
+  const phases = truePeakKernel(oversample, 32);
   for (const ch of channels) {
     const n = ch.length;
     for (let i = 1; i < n - 1; i++) {
+      // Basta con los maximos locales porque cada fraccion se evalua a los dos lados.
       const a = Math.abs(ch[i]);
       if (a < threshold) continue;
       if (a < Math.abs(ch[i - 1]) || a < Math.abs(ch[i + 1])) continue;

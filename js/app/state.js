@@ -21,6 +21,7 @@ export const STAGE_LABELS = {
   charLow: ['Cuerpo', 'Shelf 80 Hz'],
   charMid: ['Claridad', 'Campana 3 kHz'],
   charHigh: ['Brillo', 'Shelf 10 kHz'],
+  harsh: ['Aspereza', 'Campana aguda'],
 };
 
 export const state = {

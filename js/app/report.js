@@ -8,7 +8,7 @@ import { track } from './telemetry.js';
 
 const APP_INFO = {
   app: 'TBT Mastering Bot',
-  engine: 'Motor DSP propio: FFT radix-2, Welch, tercios de octava, LUFS BS.1770-4, LRA EBU Tech 3342 y true peak por sobremuestreo 4×.',
+  engine: 'Motor DSP propio: FFT radix-2, Welch, tercios de octava, LUFS BS.1770-4, LRA EBU Tech 3342, control de resonancia aguda y true peak por interpolación sinc 4× con kernel de 32 taps.',
 };
 
 function profileInfo(p) {

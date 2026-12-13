@@ -429,6 +429,44 @@ test('El preset rap corrige el desvio medido con cinco etapas acotadas', () => {
   assert.ok(measured.rmsBefore < suggestion.rmsBefore * 0.9, `medido ${suggestion.rmsBefore} -> ${measured.rmsBefore}`);
 });
 
+test('El control de aspereza doma la resonancia aguda y no toca el material limpio', () => {
+  const fs = 44100;
+  const rnd = mulberry32(20261213);
+  const n = Math.floor(fs * 5);
+  const mk = (ring) => {
+    const ch = [new Float32Array(n), new Float32Array(n)];
+    for (let i = 0; i < n; i++) {
+      const t = i / fs;
+      const body = Math.sin(2 * Math.PI * 92 * t) * 0.3 + Math.sin(2 * Math.PI * 1400 * t) * 0.08;
+      const hat = (rnd() - 0.5) * 0.09;
+      ch[0][i] = body + hat + (ring ? Math.sin(2 * Math.PI * 6300 * t) * 0.075 : 0);
+      ch[1][i] = (body + hat) * 0.95 + (ring ? Math.sin(2 * Math.PI * 6300 * t + 0.6) * 0.07 : 0);
+    }
+    return ch;
+  };
+  assert.deepEqual(dsp.harshnessStages(mk(false), fs), [], 'material sin resonancia');
+  const stages = dsp.harshnessStages(mk(true), fs);
+  assert.equal(stages.length, 1, JSON.stringify(stages));
+  const [stage] = stages;
+  assert.ok(Math.abs(stage.freq - 6300) < 400, `frecuencia detectada ${stage.freq}`);
+  assert.ok(stage.gain <= -1 && stage.gain >= -4, `rebaje ${stage.gain} dB`);
+  assert.ok(stage.q >= 4, `Q estrecha esperada, ${stage.q}`);
+
+  const channels = mk(true);
+  const track = { name: 'ring.wav', sampleRate: fs, channels, analysis: dsp.analyze(channels, fs) };
+  const run = runMasterPipeline({
+    tracks: [track],
+    targetBands: dsp.presetTargetBands('brillo'),
+    preset: 'brillo',
+    rap: { ...RAP },
+    hasReference: false,
+  }, () => {});
+  const ids = run.entries[0].processed.plan.eq.stages.map((s) => s.id);
+  const tame = ids.findIndex((id) => String(id).startsWith('harsh'));
+  assert.ok(tame >= 0, `etapas del plan: ${ids.join(', ')}`);
+  assert.ok(ids.indexOf('charHigh') > tame, 'el caracter abre despues de domar la resonancia');
+});
+
 test('Flujo rap automatico: perfil, cadena, objetivo adaptativo y limite honesto', { skip: !HAS_FFMPEG }, () => {
   const fs = 44100;
   const demo = dsp.generateRapDemo({ sampleRate: fs, duration: 10, lowBoostDb: 3, seed: 777 });
@@ -587,7 +625,7 @@ test('El pipeline del worker entrega el mismo master que la cadena clasica', () 
   const plan = {
     hpf: { on: true, freq: 20 },
     lpf: { on: true, freq: 20000 },
-    eq: { stages: [...correction.stages, ...dsp.presetCharacterStages('clara')] },
+    eq: { stages: [...correction.stages, ...dsp.harshnessStages(demo.channels, fs), ...dsp.presetCharacterStages('clara')] },
     stereo: { monoLows: true, crossover: 120 },
     kick: {
       on: true, centerHz: 45, q: 2, kickLo: 60, kickHi: 130,

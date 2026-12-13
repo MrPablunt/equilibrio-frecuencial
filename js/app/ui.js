@@ -242,8 +242,11 @@ export function renderApplied() {
   const list = [];
   if (stages.length) {
     for (const s of stages) {
-      const [label, filter] = STAGE_LABELS[s.id] ?? [s.type, `${fmtHz(s.freq)}`];
-      list.push(`<div class="applied-row"><span>${escapeHtml(label)}</span><span>${escapeHtml(filter)}</span><b>${fmtSigned(s.gain)} dB</b></div>`);
+      const [label, filter] = STAGE_LABELS[s.id] ?? (String(s.id).startsWith('harsh')
+        ? ['Aspereza', 'Campana aguda']
+        : [s.type, `${fmtHz(s.freq)}`]);
+      const detail = String(s.id).startsWith('harsh') ? `${filter} · ${fmtHz(s.freq)} Q${s.q}` : filter;
+      list.push(`<div class="applied-row"><span>${escapeHtml(label)}</span><span>${escapeHtml(detail)}</span><b>${fmtSigned(s.gain)} dB</b></div>`);
     }
   } else {
     list.push('<div class="applied-row"><span>Sin corrección</span><span>El balance ya está dentro de la tolerancia</span><b>0.0 dB</b></div>');

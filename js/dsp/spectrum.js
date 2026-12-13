@@ -51,6 +51,82 @@ export function thirdOctave(channels, fs, centers = THIRD_CENTERS) {
   }));
 }
 
+// Resonancia aguda: un pico estrecho que se levanta por encima de la envolvente del
+// propio espectro en la zona de aspereza (3,15-12,5 kHz). Es el tono que suena a pua
+// o a silbido, no el aire general de la pista, y por eso se trata con una campana
+// estrecha en su frecuencia exacta. La envolvente es la mediana a +-1/8 de octava,
+// que un pico corto no desplaza; el disparo pide 6 dB por encima de ella.
+export function harshnessStages(channels, fs, {
+  lo = 3150,
+  hi = 12500,
+  minExcessDb = 6,
+  maxCutDb = 4,
+  maxStages = 2,
+  pointsPerOctave = 48,
+} = {}) {
+  const { freqs, power } = computeSpectrum(channels, fs);
+  const nyquist = fs / 2;
+  // En pistas a 22,05 kHz la zona se recorta hasta debajo del techo: se mira lo que
+  // hay, no se inventa.
+  const top = Math.min(hi, nyquist * 0.94);
+  if (!freqs.length || top < lo * 2) return [];
+  const slots = [];
+  const count = Math.max(8, Math.round(pointsPerOctave * Math.log2(top / lo)));
+  let cursor = 1;
+  for (let i = 0; i < count; i++) {
+    const f0 = lo * Math.pow(2, i / pointsPerOctave);
+    const f1 = lo * Math.pow(2, (i + 1) / pointsPerOctave);
+    while (cursor < freqs.length && freqs[cursor] < f0) cursor++;
+    let peak = 0;
+    for (let k = cursor; k < freqs.length && freqs[k] < f1; k++) {
+      if (power[k] > peak) peak = power[k];
+    }
+    slots.push({ freq: Math.sqrt(f0 * f1), db: 10 * Math.log10(Math.max(peak, 1e-24)) });
+  }
+  const baseline = slots.map((_, i) => {
+    const from = Math.max(0, i - 3);
+    const to = Math.min(slots.length, i + 4);
+    const win = slots.slice(from, to).map((s) => s.db).sort((a, b) => a - b);
+    const mid = win.length >> 1;
+    return win.length % 2 ? win[mid] : (win[mid - 1] + win[mid]) / 2;
+  });
+  const found = [];
+  for (let i = 1; i < slots.length - 1; i++) {
+    const excess = slots[i].db - baseline[i];
+    if (excess < minExcessDb) continue;
+    if (slots[i].db <= slots[i - 1].db || slots[i].db <= slots[i + 1].db) continue;
+    // Ancho a media altura sobre la envolvente: da el Q de la campana sin adivinarlo.
+    const half = baseline[i] + excess / 2;
+    let a = i;
+    let b = i;
+    while (a > 0 && slots[a - 1].db >= half) a--;
+    while (b < slots.length - 1 && slots[b + 1].db >= half) b++;
+    const bw = Math.max(60, slots[b].freq - slots[a].freq);
+    found.push({
+      freq: slots[i].freq,
+      excess,
+      gain: -Math.min(maxCutDb, Math.round((excess - minExcessDb + 2) * 10) / 10),
+      q: Math.round(clamp(slots[i].freq / bw, 2, 12) * 10) / 10,
+    });
+  }
+  found.sort((x, y) => y.excess - x.excess);
+  const picked = [];
+  for (const f of found) {
+    if (picked.some((p) => Math.abs(Math.log2(p.freq / f.freq)) < 0.25)) continue;
+    picked.push(f);
+    if (picked.length >= maxStages) break;
+  }
+  return picked.map((f, i) => ({
+    id: picked.length > 1 ? `harsh${i + 1}` : 'harsh',
+    type: 'peaking',
+    freq: Math.round(f.freq),
+    q: f.q,
+    gain: f.gain,
+    window: [lo, hi],
+    devMean: f.excess,
+  }));
+}
+
 export function zoneDeviation(userBands, refBands, zoneName) {
   const zone = ZONES[zoneName];
   if (!zone) return { mean: null, count: 0 };

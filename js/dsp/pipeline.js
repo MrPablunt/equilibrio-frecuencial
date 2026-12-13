@@ -2,6 +2,7 @@ import { analyze, applyEqStage, masterSetToCommonTarget } from './master.js';
 import { dbToGain, scaleChannels } from './core.js';
 import { estimateGlueThreshold, glueCompressor, kickBassSeparate, monoLows, saturate } from './dynamics.js';
 import { PRESETS, presetCharacterStages, suggestProfileCorrection } from './presets.js';
+import { harshnessStages } from './spectrum.js';
 
 // Etapas visibles del motor. El orden es el mismo que ejecuta el audio.
 export const PIPELINE_STEPS = [
@@ -136,9 +137,12 @@ export function runMasterPipeline(job, report = () => {}) {
 
     emit({ step: 'correction', phase: 'start', pct: at(0), title: 'Midiendo la desviación', detail: track.name, focus: null });
     const correction = suggestProfileCorrection(track.analysis.bands, targetBands, { fs });
+    // Primero se doma la resonancia aguda medida en la pista y despues se anade el
+    // caracter: abrir el techo sobre un pico de 5 kHz es lo que suena a filo.
+    const tame = harshnessStages(track.channels, fs);
     const eqStages = hasReference
-      ? correction.stages
-      : [...correction.stages, ...presetCharacterStages(preset)];
+      ? [...correction.stages, ...tame]
+      : [...correction.stages, ...tame, ...presetCharacterStages(preset)];
     emit({
       step: 'correction',
       phase: 'done',
