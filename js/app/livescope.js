@@ -1,5 +1,6 @@
 import { PIPELINE_STEPS } from '../dsp/pipeline.js';
 import { $ } from './format.js';
+import { chartColors } from './theme.js';
 
 // Panel en vivo: el espectro real de la pista, el objetivo y la zona de
 // frecuencia que el motor esta trabajando en este instante.
@@ -51,6 +52,7 @@ function draw() {
   const H = rect.height;
   g.clearRect(0, 0, W, H);
 
+  const ink = chartColors();
   const pad = { left: 34, right: 10, top: 14, bottom: 18 };
   const plot = { x: pad.left, y: pad.top, w: W - pad.left - pad.right, h: H - pad.top - pad.bottom };
   const y = (db) => plot.y + ((DB_MAX - Math.max(DB_MIN, Math.min(DB_MAX, db))) / (DB_MAX - DB_MIN)) * plot.h;
@@ -60,25 +62,25 @@ function draw() {
   g.textAlign = 'right';
   for (const db of [0, -20, -40, -60]) {
     const py = y(db);
-    g.strokeStyle = 'rgba(27, 41, 66, .9)';
+    g.strokeStyle = ink.grid;
     g.lineWidth = 1;
     g.beginPath();
     g.moveTo(plot.x, py);
     g.lineTo(plot.x + plot.w, py);
     g.stroke();
-    g.fillStyle = '#6d7f9c';
+    g.fillStyle = ink.axis;
     g.fillText(`${db}`, plot.x - 6, py);
   }
   g.textAlign = 'center';
   g.textBaseline = 'top';
   for (const f of [20, 100, 1000, 10000, 20000]) {
     const px = xOf(f, plot.x, plot.w);
-    g.strokeStyle = 'rgba(27, 41, 66, .75)';
+    g.strokeStyle = ink.grid;
     g.beginPath();
     g.moveTo(px, plot.y);
     g.lineTo(px, plot.y + plot.h);
     g.stroke();
-    g.fillStyle = '#6d7f9c';
+    g.fillStyle = ink.axis;
     g.fillText(f >= 1000 ? `${f / 1000}k` : `${f}`, px, plot.y + plot.h + 4);
   }
 
@@ -112,8 +114,8 @@ function draw() {
     g.restore();
   };
 
-  curve(measured, 'rgba(47, 143, 255, .95)', [], 'rgba(47, 143, 255, .16)');
-  curve(target, 'rgba(240, 180, 110, .95)', [6, 4], null);
+  curve(measured, ink.master, [], ink.fill);
+  curve(target, ink.target, [6, 4], null);
 
   // Zona de frecuencia en trabajo: barrido suave sobre la banda activa.
   const sweep = (phase % 1);
@@ -121,12 +123,12 @@ function draw() {
     const fx = xOf(focus.min, plot.x, plot.w);
     const fx2 = xOf(focus.max, plot.x, plot.w);
     const band = g.createLinearGradient(fx, 0, fx2, 0);
-    band.addColorStop(0, 'rgba(47, 143, 255, 0)');
-    band.addColorStop(0.5, 'rgba(47, 143, 255, .22)');
-    band.addColorStop(1, 'rgba(47, 143, 255, 0)');
+    band.addColorStop(0, 'transparent');
+    band.addColorStop(0.5, ink.focusFill);
+    band.addColorStop(1, 'transparent');
     g.fillStyle = band;
     g.fillRect(fx, plot.y, Math.max(2, fx2 - fx), plot.h);
-    g.strokeStyle = 'rgba(47, 143, 255, .55)';
+    g.strokeStyle = ink.focus;
     g.setLineDash([3, 3]);
     g.beginPath();
     g.moveTo(fx, plot.y);
@@ -136,7 +138,7 @@ function draw() {
     g.stroke();
     g.setLineDash([]);
     const cx = fx + (fx2 - fx) * sweep;
-    g.strokeStyle = 'rgba(160, 205, 255, .8)';
+    g.strokeStyle = ink.sweep;
     g.lineWidth = 1.5;
     g.beginPath();
     g.moveTo(cx, plot.y);
@@ -146,7 +148,7 @@ function draw() {
       g.font = '10px "IBM Plex Mono", monospace';
       g.textAlign = 'left';
       g.textBaseline = 'top';
-      g.fillStyle = '#a9c8f5';
+      g.fillStyle = ink.axis;
       const labelX = Math.min(Math.max(fx, plot.x), plot.x + plot.w - 80);
       g.fillText(focusLabel, labelX, plot.y - 12);
     }
@@ -154,9 +156,9 @@ function draw() {
     // Sin espectro todavia: barrido de espera sobre el eje.
     const cx = plot.x + plot.w * sweep;
     const grad = g.createLinearGradient(cx - 60, 0, cx + 60, 0);
-    grad.addColorStop(0, 'rgba(47, 143, 255, 0)');
-    grad.addColorStop(0.5, 'rgba(47, 143, 255, .18)');
-    grad.addColorStop(1, 'rgba(47, 143, 255, 0)');
+    grad.addColorStop(0, 'transparent');
+    grad.addColorStop(0.5, ink.focusFill);
+    grad.addColorStop(1, 'transparent');
     g.fillStyle = grad;
     g.fillRect(cx - 60, plot.y, 120, plot.h);
   }
