@@ -48,7 +48,17 @@ function setup() {
   const els = new Map();
   globalThis.document = {
     getElementById(id) {
-      if (!els.has(id)) els.set(id, { id, textContent: '', hidden: false, disabled: false });
+      if (!els.has(id)) {
+        els.set(id, {
+          id,
+          textContent: '',
+          hidden: false,
+          disabled: false,
+          attrs: {},
+          setAttribute(k, v) { this.attrs[k] = v; },
+          getAttribute(k) { return this.attrs[k]; },
+        });
+      }
       return els.get(id);
     },
     querySelectorAll: () => [],
@@ -62,6 +72,7 @@ function setup() {
   state.source = null;
   state.gainNode = null;
   state.playing = null;
+  state.levelMatch = false;
   state.playhead = 0;
   state.startedAt = 0;
   return ctx;
@@ -87,18 +98,48 @@ test('el A/B arranca en el punto en que estaba la otra version', async () => {
   const ctx = setup();
   await play('processed');
   assert.deepEqual(ctx.sources[0].starts, [[0, 0]]);
+  assert.equal(state.gainNode.gain.value, 1, 'el master se oye a su nivel real');
   ctx.currentTime = 12.5;
   await play('original');
   assert.deepEqual(ctx.sources[1].starts, [[12.5, 12.5]]);
   assert.equal(state.playhead, 12.5);
-  assert.match(document.getElementById('abNote').textContent, /Sigue en 0:12,5/);
+  assert.equal(state.gainNode.gain.value, 1, 'sin igualar, el original no se sube');
+  assert.match(document.getElementById('abNote').textContent, /\+2\.6 dB/);
   ctx.currentTime = 20;
   await play('processed');
   assert.deepEqual(ctx.sources[2].starts, [[20, 20]], 'el master retoma donde iba el original');
-  assert.match(document.getElementById('abNote').textContent, /desde 0:20,0/);
+  assert.match(document.getElementById('abNote').textContent, /Sigue en 0:20,0/);
   ctx.currentTime = 31;
   await play('original');
   assert.deepEqual(ctx.sources[3].starts, [[31, 0]], 'pasado el final se vuelve al principio');
+});
+
+test('«Igualar nivel» sube el original hasta la sonoridad del master', async () => {
+  const ctx = setup();
+  state.levelMatch = true;
+  await play('processed');
+  ctx.currentTime = 3;
+  await play('original');
+  const expected = Math.pow(10, 2.6 / 20);
+  assert.ok(Math.abs(state.gainNode.gain.value - expected) < 1e-6,
+    `ganancia ${state.gainNode.gain.value} vs ${expected}`);
+  const note = document.getElementById('abNote').textContent;
+  assert.match(note, /Nivel igualado/);
+  assert.match(note, /Sigue en 0:03,0/);
+});
+
+test('la compensacion de nivel no pasa del techo de la pista', async () => {
+  setup();
+  state.track.analysis.truePeak = -1;
+  state.levelMatch = true;
+  await play('processed');
+  await play('original');
+  const capped = Math.pow(10, 0.9 / 20);
+  assert.ok(Math.abs(state.gainNode.gain.value - capped) < 1e-6,
+    `ganancia ${state.gainNode.gain.value} vs techo ${capped}`);
+  const note = document.getElementById('abNote').textContent;
+  assert.match(note, /\+0\.9 dB/, 'el aviso cita la ganancia aplicada, no la teorica');
+  assert.doesNotMatch(note, /\+2\.6 dB/);
 });
 
 test('parar reinicia el punto y repetir la version no corta el audio', async () => {

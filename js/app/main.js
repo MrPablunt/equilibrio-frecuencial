@@ -2,7 +2,7 @@ import { state } from './state.js';
 import { $ } from './format.js';
 import { choosePreset, processTracks, selectBatchEntry } from './processing.js';
 import { loadDemo, loadReferenceFile, loadTrackFiles, resetApp } from './media.js';
-import { play, stopPlayback } from './playback.js';
+import { play, refreshABNote, stopPlayback } from './playback.js';
 import { exportWav } from './files.js';
 import { exportBatchJson, exportBatchZip, exportReport } from './report.js';
 import { showPresetStep } from './ui.js';
@@ -55,6 +55,11 @@ function bind() {
   $('stopBtn').addEventListener('click', () => {
     stopPlayback();
     $('abNote').textContent = 'Reproducción detenida.';
+  });
+  $('levelMatch').addEventListener('click', () => {
+    state.levelMatch = !state.levelMatch;
+    $('levelMatch').setAttribute('aria-pressed', String(state.levelMatch));
+    refreshABNote();
   });
   $('export24').addEventListener('click', () => exportWav(24));
   $('export16').addEventListener('click', () => exportWav(16));

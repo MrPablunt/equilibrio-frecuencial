@@ -76,6 +76,43 @@ function currentPosition() {
   return state.ctx.currentTime - state.startedAt;
 }
 
+// Diferencia de sonoridad real entre las dos versiones: es la ganancia que el oido
+// registra como "masteriza", y por defecto se deja oir.
+function loudnessGapDb() {
+  if (!state.track || !state.processed) return 0;
+  return state.processed.analysis.lufs - state.track.analysis.lufs;
+}
+
+function resumeTail(offset) {
+  return offset > 0 ? ` Sigue en ${fmtTime(offset)}.` : '';
+}
+
+function writeNote(kind, offset, appliedDb = null) {
+  const gap = loudnessGapDb();
+  const gapTxt = `${gap >= 0 ? '+' : ''}${gap.toFixed(1)} dB`;
+  if (!state.processed) {
+    $('abNote').textContent = 'Reproduciendo la pista de partida.' + resumeTail(offset);
+    return;
+  }
+  if (!state.levelMatch) {
+    $('abNote').textContent = kind === 'original'
+      ? `Original sin subir: el master suena ${gapTxt} por encima. «Igualar nivel» deja solo el color.`
+      : `Master al nivel real que entrega (${gapTxt} sobre el original).` + resumeTail(offset);
+    return;
+  }
+  // En modo igualado se cita la ganancia realmente aplicada: el techo de la pista
+  // puede recortarla, y prometer mas de lo que suena confunde la comparacion.
+  const applied = appliedDb ?? Math.max(0, Math.min(gap, -0.1 - (state.track?.analysis?.truePeak ?? 0)));
+  const appliedTxt = `${applied >= 0 ? '+' : ''}${applied.toFixed(1)} dB`;
+  $('abNote').textContent = kind === 'original'
+    ? `Nivel igualado: el original suena ${appliedTxt} para comparar solo el timbre.` + resumeTail(offset)
+    : 'Reproduciendo el master procesado, con el nivel igualado.' + resumeTail(offset);
+}
+
+export function refreshABNote() {
+  writeNote(state.playing ?? 'processed', state.playhead);
+}
+
 export async function play(kind) {
   try {
     if (state.playing === kind) return;
@@ -91,17 +128,14 @@ export async function play(kind) {
     source.buffer = data.buffer;
     const gain = ctx.createGain();
     let gainDb = 0;
-    if (kind === 'original' && state.processed) {
-      gainDb = state.processed.analysis.lufs - state.track.analysis.lufs;
+    // Sin igualar, el original se reproduce tal cual: ahi esta la diferencia de
+    // nivel que el master gana. Con «Igualar nivel» se compensa para oir el timbre.
+    if (kind === 'original' && state.processed && state.levelMatch) {
+      gainDb = loudnessGapDb();
       const maxDb = -0.1 - state.track.analysis.truePeak;
       if (gainDb > maxDb) gainDb = maxDb;
-      $('abNote').textContent = `A/B compensado en volumen: el original suena ${gainDb >= 0 ? '+' : ''}${gainDb.toFixed(1)} dB para igualar al master.`
-        + (offset > 0 ? ` Sigue en ${fmtTime(offset)}.` : '');
-    } else {
-      $('abNote').textContent = offset > 0
-        ? `Reproduciendo el master desde ${fmtTime(offset)}, por el mismo punto.`
-        : 'Reproduciendo el master procesado.';
     }
+    writeNote(kind, offset, kind === 'original' ? gainDb : null);
     // Entrar ya con el nivel completo también corta: se sube en la misma rampa.
     const now = ctx.currentTime;
     const target = dsp.dbToGain(gainDb);

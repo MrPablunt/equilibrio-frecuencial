@@ -274,7 +274,10 @@ Linux: doble clic en TBT-Mastering-Bot.html, o ./iniciar.sh.
 USO
 1. Arrastra una o varias pistas al panel, o pulsa "Elegir archivos".
 2. Elige Grave, Clara o Brillo.
-3. Escucha el A/B y descarga WAV 24 bits, WAV 16 bits o el informe JSON.
+3. Escucha el A/B: el master suena al nivel real que entrega, así que se oye la
+   diferencia. Si quieres comparar solo el color, pulsa "Igualar nivel" y el
+   original sube a la misma sonoridad. Al cambiar de versión la reproducción
+   sigue en el mismo punto. Descarga WAV 24 bits, WAV 16 bits o el informe JSON.
 4. Con varias pistas, descarga el lote completo en ZIP con su informe.
 
 FORMATOS

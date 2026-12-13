@@ -16,6 +16,10 @@ export const PIPELINE_STEPS = [
   { id: 'measure', label: 'Medición final' },
 ];
 
+// Reduccion objetivo del glue (dB) para estimar su umbral. A 4,5 dB la pista gana
+// densidad perceptible sin que la voz se pegue al fondo.
+export const GLUE_TARGET_GR = 4.5;
+
 const round1 = (v) => Math.round(v * 10) / 10;
 const num = (v, digits = 1) => (Number.isFinite(v) ? v.toFixed(digits) : '—');
 
@@ -74,7 +78,7 @@ function buildChain(track, plan, report, at) {
 
   emit({ step: 'glue', phase: 'start', pct: at(0.56), title: 'Compresor glue', detail: 'Estimando el umbral', focus: null });
   plan.glue.threshold = round1(estimateGlueThreshold(out, fs, {
-    targetGr: 2.5,
+    targetGr: GLUE_TARGET_GR,
     ratio: plan.glue.ratio,
     attack: plan.glue.attack,
     release: plan.glue.release,

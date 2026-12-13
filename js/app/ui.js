@@ -290,6 +290,11 @@ export function updateABButtons() {
   $('playProcessed').disabled = !has;
   $('playOriginal').disabled = !state.track;
   $('stopBtn').disabled = !state.playing;
+  const match = $('levelMatch');
+  if (match) {
+    match.disabled = !has;
+    match.setAttribute('aria-pressed', String(state.levelMatch));
+  }
   $('export24').disabled = !has;
   $('export16').disabled = !has;
   $('exportJson').disabled = !has;

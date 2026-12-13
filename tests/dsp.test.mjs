@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import * as dsp from '../js/dsp.js';
-import { PIPELINE_STEPS, analyzeTrack, runMasterPipeline } from '../js/dsp/pipeline.js';
+import { GLUE_TARGET_GR, PIPELINE_STEPS, analyzeTrack, runMasterPipeline } from '../js/dsp/pipeline.js';
 import { RAP } from '../js/app/state.js';
 
 const FFMPEG = 'C:/Users/pablu/AppData/Local/Microsoft/WinGet/Packages/Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe/ffmpeg-9.0.2-full_build/bin/ffmpeg.exe';
@@ -593,8 +593,8 @@ test('El pipeline del worker entrega el mismo master que la cadena clasica', () 
       on: true, centerHz: 45, q: 2, kickLo: 60, kickHi: 130,
       duckDb: dsp.PRESETS.clara.duckDb, releaseMs: 90, holdMs: 50,
     },
-    glue: { on: true, threshold: -18, ratio: 3, attack: 0.03, release: 0.12, knee: 6, makeupDb: 0 },
-    sat: { on: true, drive: 1.2, mix: 0.1 },
+    glue: { on: true, threshold: -18, ...RAP.glue },
+    sat: { on: true, ...RAP.sat },
     limiter: { ceilingDb: -1, lookaheadMs: 5, releaseMs: 80 },
     targetLufs: -9.5,
   };
@@ -604,13 +604,13 @@ test('El pipeline del worker entrega el mismo master que la cadena clasica', () 
     plan.kick,
   ).channels;
   plan.glue.threshold = Math.round(dsp.estimateGlueThreshold(preGlue, fs, {
-    targetGr: 2.5, ratio: 3, attack: 0.03, release: 0.12,
+    targetGr: GLUE_TARGET_GR, ratio: RAP.glue.ratio, attack: RAP.glue.attack, release: RAP.glue.release,
   }) * 10) / 10;
   const chain = dsp.applyMasterChain(demo.channels, fs, plan);
   const classic = dsp.masterSetToCommonTarget(
     [{ channels: chain.channels, plan, sampleRate: fs }],
     fs,
-    { targets: [-9.5, -10, -10.5, -11, -11.5, -12, -12.5], maxGrDb: 6, toleranceLu: 0.2 },
+    { targets: [RAP.requestedLufs, ...RAP.fallbackTargets], maxGrDb: RAP.maxStableGrDb, toleranceLu: 0.2 },
   );
   const classicAnalysis = dsp.analyze(classic.results[0].channels, fs);
 

@@ -3,12 +3,12 @@ export const APP_VERSION = '1.0.0';
 export const RAP = {
   requestedLufs: -9.5,
   fallbackTargets: [-10, -10.5, -11, -11.5, -12, -12.5],
-  maxStableGrDb: 6,
+  maxStableGrDb: 8,
   ceilingDb: -1,
   crossover: 120,
   limiter: { ceilingDb: -1, lookaheadMs: 5, releaseMs: 80 },
   glue: { ratio: 3, attack: 0.03, release: 0.12, knee: 6, makeupDb: 0 },
-  sat: { drive: 1.2, mix: 0.1 },
+  sat: { drive: 1.5, mix: 0.16 },
   kick: { centerHz: 45, q: 2, kickLo: 60, kickHi: 130, releaseMs: 90, holdMs: 50 },
 };
 
@@ -40,6 +40,7 @@ export const state = {
   playhead: 0,
   startedAt: 0,
   playing: null,
+  levelMatch: false,
   busy: false,
   runId: 0,
 };

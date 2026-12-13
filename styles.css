@@ -648,6 +648,9 @@ main {
 
 .ab-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
 .ab-row .tiny { flex: 1 1 220px; }
+.ab-row .toggle { cursor: pointer; min-height: 38px; color: var(--ink); }
+.ab-row .toggle[aria-pressed="true"] { border-color: #667651; background: #0f2036; color: var(--accent); }
+.ab-row .toggle:disabled { opacity: .45; cursor: not-allowed; }
 .downloads { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
 .downloads .wide { flex: 1 1 auto; }
 
