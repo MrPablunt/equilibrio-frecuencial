@@ -1,5 +1,6 @@
 import { $, fmtNum } from './format.js';
 import { state } from './state.js';
+import { AB_SECONDS, captureAb } from './abclip.js';
 
 export const CATALOG_KEY = 'tbt.catalog.v1';
 const PROFILE_KEY = 'tbt.artist.profile.v1';
@@ -252,10 +253,11 @@ let membership = 'in';
 let asking = false;
 let pending = null;
 
-const JOIN_TEXT = 'La red es pública: la ve cualquiera que entre a la app, en cualquier país. '
-  + 'Ahí quedan tu nombre de artista, el título de la canción, las medidas del master y tus enlaces de Spotify y YouTube. '
-  + 'El audio nunca sale de tu navegador. Puedes salirte cuando quieras y se borra lo tuyo. '
-  + '¿Quieres pertenecer?';
+const JOIN_TEXT = 'La sala de escucha es pública: la ve cualquiera que entre a la app, en cualquier país. '
+  + 'Ahí quedan tu nombre de artista, el título de la canción, el preset, las medidas del master, tus enlaces '
+  + 'de Spotify y YouTube, y un fragmento de ' + AB_SECONDS + ' segundos del original y del master para que la '
+  + 'gente escuche el antes y el después. La canción completa nunca sale de tu equipo. '
+  + 'Puedes salirte cuando quieras y se borra lo tuyo. ¿Quieres pertenecer?';
 
 async function postJson(url, payload) {
   const response = await fetch(url, {
@@ -318,6 +320,205 @@ function linkNode(kind, href) {
   return anchor;
 }
 
+/* ---------- Reproductor A/B del catalogo ---------- */
+
+const PRESET_NAMES = ['Grave', 'Clara', 'Brillo'];
+
+// El preset es la firma del master: en la sala de escucha se lee sin tener que adivinar.
+function presetLabel(entry) {
+  const name = entry.tone || TONE_NAMES[entry.preset] || '';
+  if (!name) return '';
+  return PRESET_NAMES.includes(name) ? `Preset ${name}` : name;
+}
+
+function mediaUrl(id, side) {
+  const url = endpoint();
+  if (!url || !id) return '';
+  return `${url}/media?id=${encodeURIComponent(id)}&side=${encodeURIComponent(side)}`;
+}
+
+function hasAb(entry) {
+  return !!entry?.ab?.original?.mime && !!entry?.ab?.master?.mime && !!entry.id;
+}
+
+function fmtClock(seconds) {
+  if (typeof seconds !== 'number' || !Number.isFinite(seconds) || seconds <= 0) return '0:00';
+  const whole = Math.floor(seconds);
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
+}
+
+// Una sola cancion suena a la vez: la sala de escucha no es un coro.
+let ab = null;
+
+function stopAb() {
+  if (!ab) return;
+  for (const node of Object.values(ab.audio)) {
+    try {
+      node.pause();
+      node.removeAttribute('src');
+      node.load();
+    } catch {
+      /* el navegador ya lo solto */
+    }
+  }
+  ab.ui.play.textContent = 'Escuchar A/B';
+  ab.ui.play.setAttribute('aria-pressed', 'false');
+  ab.ui.fill.style.width = '0%';
+  ab = null;
+}
+
+function abBlock(entry) {
+  const box = document.createElement('div');
+  box.className = 'catalog-ab';
+  const play = document.createElement('button');
+  play.type = 'button';
+  play.className = 'control catalog-ab-play';
+  play.textContent = 'Escuchar A/B';
+  const group = document.createElement('span');
+  group.className = 'catalog-ab-side';
+  group.setAttribute('role', 'group');
+  group.setAttribute('aria-label', 'Cambiar entre original y master');
+  const buttons = {};
+  for (const side of ['original', 'master']) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'catalog-ab-btn';
+    button.textContent = side === 'original' ? 'Original' : 'Master';
+    button.disabled = true;
+    button.setAttribute('aria-pressed', side === 'master' ? 'true' : 'false');
+    group.append(button);
+    buttons[side] = button;
+  }
+  const bar = document.createElement('span');
+  bar.className = 'catalog-ab-bar';
+  const fill = document.createElement('i');
+  bar.append(fill);
+  const time = document.createElement('span');
+  time.className = 'catalog-ab-time';
+  time.textContent = '—';
+
+  const ui = { play, buttons, fill, time };
+  const audio = {};
+  let side = 'master';
+  let total = 0;
+
+  const mark = () => {
+    for (const key of Object.keys(buttons)) {
+      buttons[key].setAttribute('aria-pressed', key === side ? 'true' : 'false');
+    }
+  };
+
+  const track = () => {
+    const node = audio[side];
+    if (!node) return;
+    const at = node.currentTime || 0;
+    if (total) fill.style.width = `${Math.min(100, (at / total) * 100).toFixed(1)}%`;
+    time.textContent = `${fmtClock(at)} / ${fmtClock(total)}`;
+    if (!node.paused && node.ended) {
+      play.textContent = 'Volver a escuchar';
+      play.setAttribute('aria-pressed', 'false');
+    }
+  };
+
+  const ready = () => new Promise((resolve, reject) => {
+    const node = audio[side];
+    if (!node) {
+      reject(new Error('sin audio'));
+      return;
+    }
+    if (Number.isFinite(node.duration) && node.duration > 0) {
+      resolve();
+      return;
+    }
+    let timer = null;
+    const done = (fn) => {
+      clearTimeout(timer);
+      node.removeEventListener('loadedmetadata', onMeta);
+      fn();
+    };
+    const onMeta = () => done(resolve);
+    const onFail = () => done(() => reject(new Error('no cargo')));
+    node.addEventListener('loadedmetadata', onMeta);
+    node.addEventListener('error', onFail, { once: true });
+    // Un fragmento que no llega a cargar no puede dejar el boton en «Preparando» para siempre.
+    timer = setTimeout(onFail, 20000);
+  });
+
+  const switchTo = (next) => {
+    if (next === side || !audio[next]) return;
+    const before = audio[side];
+    const at = before ? before.currentTime : 0;
+    const wasPlaying = !!before && !before.paused;
+    if (before) before.pause();
+    side = next;
+    mark();
+    const node = audio[next];
+    if (node) {
+      try {
+        node.currentTime = at;
+      } catch {
+        /* todavia sin metadatos: arranca desde el principio */
+      }
+      if (wasPlaying) node.play().catch(() => {});
+    }
+    track();
+  };
+
+  play.addEventListener('click', async () => {
+    if (ab && ab.key === entry.key) {
+      const node = audio[side];
+      if (node && !node.paused) {
+        node.pause();
+        play.textContent = 'Seguir escuchando';
+        play.setAttribute('aria-pressed', 'false');
+        return;
+      }
+      if (node) {
+        node.play().catch(() => {});
+        play.textContent = 'Pausar';
+        play.setAttribute('aria-pressed', 'true');
+      }
+      return;
+    }
+    stopAb();
+    play.textContent = 'Preparando…';
+    for (const key of ['original', 'master']) {
+      const node = new Audio(mediaUrl(entry.id, key));
+      node.preload = 'auto';
+      node.addEventListener('timeupdate', track);
+      node.addEventListener('ended', () => {
+        play.textContent = 'Volver a escuchar';
+        play.setAttribute('aria-pressed', 'false');
+      });
+      audio[key] = node;
+    }
+    ab = { key: entry.key, audio, ui };
+    try {
+      await ready();
+    } catch {
+      stopAb();
+      play.textContent = 'No se pudo cargar';
+      time.textContent = '—';
+      return;
+    }
+    total = audio[side]?.duration || entry.ab?.seconds || 0;
+    for (const button of Object.values(buttons)) button.disabled = false;
+    mark();
+    track();
+    play.textContent = 'Pausar';
+    play.setAttribute('aria-pressed', 'true');
+    audio[side]?.play().catch(() => {
+      play.textContent = 'Toca para escuchar';
+    });
+  });
+
+  buttons.original.addEventListener('click', () => switchTo('original'));
+  buttons.master.addEventListener('click', () => switchTo('master'));
+
+  box.append(play, group, bar, time);
+  return box;
+}
+
 function rowNode(entry, opts = {}) {
   const card = document.createElement('div');
   card.className = 'catalog-row';
@@ -333,8 +534,9 @@ function rowNode(entry, opts = {}) {
   }
   const tone = document.createElement('span');
   tone.className = 'catalog-tone';
-  tone.textContent = entry.tone || TONE_NAMES[entry.preset] || '';
+  tone.textContent = presetLabel(entry);
   card.append(tone);
+  if (!opts.local && hasAb(entry)) card.append(abBlock(entry));
   const links = document.createElement('span');
   links.className = 'catalog-links';
   for (const kind of LINK_KEYS) {
@@ -386,6 +588,7 @@ function paint() {
   const empty = $('catalogEmpty');
   const total = $('catalogCount');
   if (!list) return;
+  stopAb();
   const local = !endpoint();
   const shown = visibleRows();
   list.replaceChildren(...shown.map((entry) => rowNode(entry, {
@@ -401,7 +604,7 @@ function paint() {
     } else if (local) {
       empty.textContent = 'Aún no hay canciones en este equipo: la tuya puede abrir la lista.';
     } else {
-      empty.textContent = 'Aún no hay canciones: la tuya puede abrir el catálogo.';
+      empty.textContent = 'Aún no hay canciones: la tuya puede abrir la sala.';
     }
   }
   if (total) total.textContent = shown.length ? `${shown.length}` : '';
@@ -417,6 +620,7 @@ function rowFromServer(row) {
     tone: row.tone,
     links: cleanLinks(row.links),
     stats: row.stats ?? {},
+    ab: row.ab && typeof row.ab === 'object' && !Array.isArray(row.ab) ? row.ab : null,
     created_at: row.created_at,
     mine: row.mine === true,
   };
@@ -516,9 +720,9 @@ async function acceptJoin() {
     pending = null;
     paintMembership();
     if (entry) {
-      await put(entry);
+      await publish(entry);
     } else {
-      message('Ya estás en la red de artistas.');
+      message('Ya estás en la sala de escucha.');
     }
   } finally {
     busy = false;
@@ -580,7 +784,7 @@ async function put(entry) {
     rows = localCatalog().map((row) => ({ ...row, mine: true }));
     paint();
     onEvent('catalog_add', { data: { local: 1, linked: entry.links ? LINK_KEYS.filter((k) => entry.links[k]).length : 0 } });
-    return true;
+    return entry;
   }
   try {
     const response = await fetch(url, {
@@ -624,11 +828,75 @@ async function put(entry) {
         linked: entry.links ? LINK_KEYS.filter((kind) => entry.links[kind]).length : 0,
       },
     });
-    return true;
+    return added;
   } catch {
     message('No se pudo añadir: revisa tu conexión.');
     return false;
   }
+}
+
+async function uploadMedia(id, clip) {
+  const url = endpoint();
+  if (!url || !id || !clip) return 0;
+  let sent = 0;
+  for (const side of ['original', 'master']) {
+    const response = await fetch(`${url}/media`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        visitor_id: visitorId(),
+        id,
+        side,
+        mime: clip.mime,
+        seconds: clip.seconds,
+        data: clip[side],
+      }),
+    }).catch(() => null);
+    if (response?.ok) sent += 1;
+  }
+  return sent;
+}
+
+// Primero se captura el fragmento (10 s en silencio), despues se publica la fila y al
+// final se pegan los dos lados. Si algo del audio falla, la ficha sale igual con datos.
+async function publish(entry) {
+  const url = endpoint();
+  let clip = null;
+  if (url && state.track?.channels?.length && state.processed?.channels?.length) {
+    let ticks = 0;
+    message(`Grabando el fragmento A/B de ${AB_SECONDS} s: no hace ruido y no mueve la reproducción.`);
+    clip = await captureAb({
+      original: state.track.channels,
+      master: state.processed.channels,
+      sampleRate: state.track.sampleRate,
+      seconds: AB_SECONDS,
+      onTick: () => {
+        ticks += 1;
+        message(`Grabando el fragmento A/B: ${Math.min(ticks, AB_SECONDS)}/${AB_SECONDS} s.`);
+      },
+    });
+  }
+  const added = await put(entry);
+  if (!added) return null;
+  if (clip && added.id) {
+    message('Subiendo el fragmento A/B…');
+    const sent = await uploadMedia(added.id, clip);
+    if (sent === 2) {
+      added.ab = {
+        seconds: clip.seconds,
+        original: { mime: clip.mime, bytes: clip.bytes.original },
+        master: { mime: clip.mime, bytes: clip.bytes.master },
+      };
+      paint();
+      onEvent('catalog_media', {
+        data: {
+          seconds: clip.seconds,
+          bytes: clip.bytes.original + clip.bytes.master,
+        },
+      });
+    }
+  }
+  return added;
 }
 
 async function takeOut(entry) {
@@ -671,18 +939,18 @@ function syncToggle() {
   const inside = !!entry && isMine(entry.key);
   button.setAttribute('aria-pressed', inside ? 'true' : 'false');
   button.classList.toggle('active', inside);
-  button.textContent = inside ? 'En la red · quitar' : 'Añadir a la red de artistas';
+  button.textContent = inside ? 'En la sala · quitar' : 'Publicar con A/B en la sala';
   const note = $('catalogNote');
   if (!note) return;
   const needsConsent = !!networkEndpoint() && membership !== 'in';
   note.textContent = formBroken()
     ? 'El enlace debe empezar por https://open.spotify.com o https://youtube.com / https://youtu.be.'
     : asking
-      ? 'Tienes que decir si quieres aparecer: la pregunta está en la sección «Red de artistas», más abajo.'
+      ? 'Tienes que decir si quieres aparecer: la pregunta está en la sección «Sala de escucha», más abajo.'
       : entry && !inside && needsConsent
-        ? 'La red es pública y global: al añadir te preguntará si quieres pertenecer.'
+        ? 'La sala es pública y global: al publicar te preguntará si quieres pertenecer.'
         : entry && !inside
-          ? 'Se publica tu artista, el título y las medidas reales, con tus enlaces de Spotify y YouTube si los pones. Nunca el audio.'
+          ? `Se publican el preset, las medidas y un fragmento de ${AB_SECONDS} s del original y del master. La canción completa no sale de tu equipo.`
           : '';
 }
 
@@ -698,7 +966,7 @@ async function toggle() {
     syncToggle();
     try {
       await takeOut(entry);
-      message('Quité esta canción de la red.');
+      message('Quité esta canción de la sala de escucha.');
     } finally {
       busy = false;
       syncToggle();
@@ -714,12 +982,12 @@ async function toggle() {
   busy = true;
   syncToggle();
   try {
-    const ok = await put(entry);
-    if (ok) {
+    const added = await publish(entry);
+    if (added) {
       rememberProfile(formProfile());
-      message(entry.artist
-        ? `${entry.title} ya está en la red como ${entry.artist}.`
-        : 'La canción ya está en el catálogo.');
+      message(added.ab
+        ? `${entry.title} en la sala de escucha con su A/B de ${added.ab.seconds} s.`
+        : `${entry.title} ya está en la lista con sus medidas.`);
     }
   } finally {
     busy = false;
@@ -731,11 +999,11 @@ function labelSections() {
   const title = $('catalogTitle');
   const lead = $('catalogLead');
   const shared = !!endpoint();
-  if (title) title.textContent = shared ? 'Red de artistas masterizados aquí' : 'Artistas de este equipo';
+  if (title) title.textContent = shared ? 'Escucha el antes y el después' : 'Masterizados en este equipo';
   if (lead) {
     lead.textContent = shared
-      ? 'Canciones que la gente deja al entregar su master, con su artista y sus enlaces de Spotify y YouTube.'
-      : 'Las canciones que masterizaste en este equipo, con tu artista y tus enlaces de Spotify y YouTube. No salen de tu navegador.';
+      ? `Canciones que la gente deja aquí: cada una trae su fragmento A/B de ${AB_SECONDS} s, el preset que se usó y las medidas reales. Solo aparece quien lo aceptó.`
+      : 'Las canciones que masterizaste en este equipo, con su preset y sus medidas. Nada sale de tu navegador.';
   }
 }
 

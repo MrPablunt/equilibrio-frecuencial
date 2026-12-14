@@ -7,6 +7,7 @@
   "trailingSlash": false,
   "routes": [
     { "src": "/functions/v1/app/api/catalog/delete", "dest": "/api/catalog/delete" },
+    { "src": "/functions/v1/app/api/catalog/media", "dest": "/api/catalog/media" },
     { "src": "/functions/v1/app/api/catalog", "dest": "/api/catalog" },
     { "src": "/functions/v1/app/api/network/join", "dest": "/api/network/join" },
     { "src": "/functions/v1/app/api/network/leave", "dest": "/api/network/leave" },

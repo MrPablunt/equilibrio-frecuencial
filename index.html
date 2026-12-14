@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TBT Mastering Bot · Master automático de rap</title>
   <meta name="description" content="Master automático de rap en el navegador. Carga una o varias pistas, elige el carácter y descarga el master medido.">
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="brand/favicon-64.webp" type="image/webp">
+  <link rel="apple-touch-icon" href="brand/logo-mark-square.webp">
   <link rel="stylesheet" href="styles.css">
   <meta name="theme-color" content="#f0f2f5">
   <meta name="color-scheme" content="light">
@@ -13,7 +14,9 @@
   <meta property="og:site_name" content="TBT Mastering Bot">
   <meta property="og:title" content="TBT Mastering Bot · Master automático de rap">
   <meta property="og:description" content="Master automático de rap en el navegador: análisis, corrección contra preset o tu referencia, kick y 808 separados. Todo se procesa en tu equipo.">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:image" content="https://tbt-mastering-bot.vercel.app/brand/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://tbt-mastering-bot.vercel.app/brand/og-image.png">
 </head>
 <body>
   <div class="atmosphere" aria-hidden="true">
@@ -29,8 +32,8 @@
   <header class="masthead">
     <div class="masthead-inner">
       <div class="brand">
-        <span class="brand-emblem" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="23" height="23"><path d="M4 15V9m4 10V5m4 17V2m4 17V5m4 10V9" /></svg>
+        <span class="brand-emblem">
+          <img class="brand-mark" src="brand/logo-mark-square.webp" width="176" height="176" alt="The Blunt Tapes">
         </span>
         <h1>TBT Mastering Bot</h1>
       </div>
@@ -41,7 +44,7 @@
     <section class="view" id="view-home">
       <div class="hero-surface" id="intro">
         <div class="hero-copy">
-          <h2 class="hero-title">The Blunt <span class="hero-title-accent">Tapes.</span></h2>
+          <h2 class="hero-title hero-title-logo"><img class="hero-logo" src="brand/logo-lockup.webp" width="640" height="402" alt="The Blunt Tapes · Mastering"></h2>
           <p class="lead">Master automático de rap: carga tus pistas, elige el carácter y descarga el master medido. Todo se procesa en tu equipo.</p>
         </div>
         <div class="spectral-art" aria-hidden="true">
@@ -205,7 +208,7 @@
                 <input id="catalogSpotify" class="field" type="url" maxlength="200" inputmode="url" autocomplete="off" placeholder="https://open.spotify.com/intl-es/artist/..." aria-label="Enlace de Spotify">
                 <input id="catalogYoutube" class="field" type="url" maxlength="200" inputmode="url" autocomplete="off" placeholder="https://youtube.com/@..." aria-label="Enlace de YouTube">
               </div>
-              <button id="catalogToggle" class="chip toggle" type="button" aria-pressed="false" disabled>Añadir a la red de artistas</button>
+              <button id="catalogToggle" class="chip toggle" type="button" aria-pressed="false" disabled>Publicar con A/B en la sala</button>
               <p class="tiny" id="catalogNote"></p>
             </div>
 
@@ -254,31 +257,31 @@
       <section class="catalog" aria-labelledby="catalogTitle">
         <div class="catalog-head">
           <div>
-            <p class="eyebrow accent">Red de artistas<span id="catalogCount" class="catalog-count"></span></p>
-            <h2 class="catalog-title" id="catalogTitle">Artistas masterizados aquí</h2>
+            <p class="eyebrow accent">Sala de escucha<span id="catalogCount" class="catalog-count"></span></p>
+            <h2 class="catalog-title" id="catalogTitle">Escucha el antes y el después</h2>
             <p class="tiny catalog-lead" id="catalogLead"></p>
           </div>
           <input id="catalogSearch" class="field catalog-search" type="search" maxlength="60" placeholder="Buscar artista o canción" aria-label="Buscar en el catálogo">
         </div>
         <div class="catalog-join" id="catalogJoin" hidden>
-          <p class="catalog-join-text" id="catalogJoinText">La red es pública: la ve cualquiera que entre a la app, en cualquier país. Ahí quedan tu nombre de artista, el título de la canción, las medidas del master y tus enlaces de Spotify y YouTube. El audio nunca sale de tu navegador. Puedes salirte cuando quieras y se borra lo tuyo. ¿Quieres pertenecer?</p>
+          <p class="catalog-join-text" id="catalogJoinText">La sala de escucha es pública: la ve cualquiera que entre a la app, en cualquier país. Ahí quedan tu nombre de artista, el título de la canción, el preset, las medidas del master, tus enlaces de Spotify y YouTube, y un fragmento de 10 segundos del original y del master para que la gente escuche el antes y el después. La canción completa nunca sale de tu equipo. Puedes salirte cuando quieras y se borra lo tuyo. ¿Quieres pertenecer?</p>
           <div class="catalog-join-actions">
             <button id="catalogJoinYes" class="control control-primary" type="button">Sí, quiero aparecer</button>
             <button id="catalogJoinNo" class="link-btn" type="button">No, gracias</button>
           </div>
         </div>
         <div class="catalog-member" id="catalogMember" hidden>
-          <button id="catalogJoinAsk" class="link-btn" type="button" hidden>Unirme a la red de artistas</button>
-          <button id="catalogLeave" class="link-btn" type="button" hidden>Salir de la red y borrar mis canciones</button>
+          <button id="catalogJoinAsk" class="link-btn" type="button" hidden>Unirme a la sala de escucha</button>
+          <button id="catalogLeave" class="link-btn" type="button" hidden>Salir de la sala y borrar mis canciones</button>
         </div>
         <div class="catalog-list" id="catalogList"></div>
-        <p class="tiny" id="catalogEmpty" hidden>Aún no hay canciones: la tuya puede abrir el catálogo.</p>
+        <p class="tiny" id="catalogEmpty" hidden>Aún no hay canciones: la tuya puede abrir la sala.</p>
       </section>
 
       <section class="support" aria-labelledby="supportTitle">
         <div class="support-copy">
           <h2 class="support-title" id="supportTitle">Apoya el proyecto</h2>
-          <p class="support-lead">El audio se procesa en tu equipo y nunca sale de tu navegador. Si el master te sirvió, puedes ayudar a mantener la app viva cuando puedas.</p>
+          <p class="support-lead">El master se procesa en tu equipo. Si te sirvió, puedes ayudar a mantener la app viva cuando puedas.</p>
         </div>
         <div class="support-actions">
           <a class="control" href="https://paypal.me/MrPablunt" target="_blank" rel="noreferrer">PayPal</a>
@@ -312,8 +315,13 @@
   <footer class="footer">
     <div class="footer-inner">
       <div class="footer-brand">
-        <p class="footer-name">TBT Mastering Bot</p>
-        <p class="footer-note">Master automático de rap. El audio se procesa en tu equipo y nunca sale de tu navegador.</p>
+        <span class="brand-emblem emblem-sm" aria-hidden="true">
+          <img class="brand-mark" src="brand/logo-mark-square.webp" width="176" height="176" alt="">
+        </span>
+        <div class="footer-words">
+          <p class="footer-name">The Blunt Tapes · TBT Mastering Bot</p>
+          <p class="footer-note">Master automático de rap. El audio se procesa en tu equipo: solo si publicas en la sala de escucha sale un fragmento de 10 segundos para el A/B.</p>
+        </div>
       </div>
       <nav class="footer-links" aria-label="Enlaces">
         <a href="https://github.com/MrPablunt/equilibrio-frecuencial" target="_blank" rel="noreferrer">Código</a>

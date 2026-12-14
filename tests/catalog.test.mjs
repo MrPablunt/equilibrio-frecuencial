@@ -18,6 +18,7 @@ const {
   localCatalog, addLocal, removeLocal,
 } = await import('../js/app/catalog.js');
 const { state } = await import('../js/app/state.js');
+const { AB_SECONDS } = await import('../js/app/abclip.js');
 
 const LF = String.fromCharCode(10);
 
@@ -159,8 +160,24 @@ test('los eventos del catalogo estan registrados en el servidor', () => {
   const kinds = serverSrc.match(/const EVENT_KINDS = new Set\(\[([\s\S]*?)\]\);/)[1];
   assert.match(kinds, /'catalog_add'/);
   assert.match(kinds, /'catalog_remove'/);
+  assert.match(kinds, /'catalog_media'/);
   assert.match(kinds, /'network_join'/);
   assert.match(kinds, /'network_leave'/);
+});
+
+test('el fragmento A/B cabe en lo que el servidor admite', async () => {
+  const clientSrc = await readFile(new URL('../js/app/abclip.js', import.meta.url), 'utf8');
+  assert.ok(AB_SECONDS <= Number(serverSrc.match(/const AB_SECONDS_MAX = (\d+)/)[1]));
+  assert.match(clientSrc, /const MIME_CANDIDATES = \[([\s\S]*?)\];/);
+  const serverMimes = serverSrc.match(/const AB_MIMES = new Set\(\[([^\]]*)\]\);/)[1];
+  const containers = [...serverMimes.matchAll(/'audio\/([a-z0-9]+)'/g)].map((found) => found[1]);
+  for (const candidate of [...clientSrc.match(/const MIME_CANDIDATES = \[([\s\S]*?)\];/)[1].matchAll(/'audio\/([a-z0-9]+)/g)]) {
+    assert.equal(containers.includes(candidate[1]), true, candidate[1]);
+  }
+  const bitrate = Number(clientSrc.match(/const BITRATE = (\d+)/)[1]);
+  const worstBytes = Math.ceil((bitrate / 8) * AB_SECONDS);
+  const maxBytes = Number(serverSrc.match(/const AB_MAX_BYTES = (\d+) \* 1024/)[1]) * 1024;
+  assert.ok(worstBytes < maxBytes, `10 s a ${bitrate} bps no caben en ${maxBytes} bytes`);
 });
 
 test('el servidor exige pertenecer antes de publicar en la red', () => {
@@ -224,7 +241,7 @@ test('cleanLinks guarda solo los enlaces validos', () => {
 test('el servidor valida artista y enlaces antes de insertar', () => {
   assert.match(serverSrc, /fail\('invalid_artist', 400\)/);
   assert.match(serverSrc, /fail\('invalid_link', 400\)/);
-  assert.match(serverSrc, /\.select\('id,title,artist,preset,tone,links,stats,created_at,visitor_id'\)/);
+  assert.match(serverSrc, /\.select\('id,title,artist,preset,tone,links,stats,ab,created_at,visitor_id'\)/);
   assert.match(serverSrc, /const row = \{[\s\S]*?artist,[\s\S]*?links,[\s\S]*?stats,/);
   assert.match(serverSrc, /function linkKind\(value\)/);
 });

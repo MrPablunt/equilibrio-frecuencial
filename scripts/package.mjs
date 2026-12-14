@@ -161,20 +161,28 @@ function stripPublicLinks(html) {
   out = out.replace(/\s*<div class="support-comments"[\s\S]*?<\/div>\s*<\/section>/, '\n      </section>');
   // La pregunta de pertenecer a la red tampoco: la copia vendida no tiene red publica.
   out = out.replace(/\s*<div class="catalog-join"[\s\S]*?<div class="catalog-list"/, '\n        <div class="catalog-list"');
+  // La portada social apunta al archivo que se entrega, no al dominio donde se aloja la app.
+  out = out.replace(/content="https:\/\/[^"]*\/(brand\/og-image\.png)"/g, 'content="$1"');
   if (out.includes('TBT_USAGE_ENDPOINT') || out.includes('TBT_COMMENTS_ENDPOINT')
     || out.includes('TBT_CATALOG_ENDPOINT') || out.includes('TBT_NETWORK_ENDPOINT')
     || out.includes('/functions/v1/app') || out.includes('commentsBlock')
-    || out.includes('catalogJoin')) {
+    || out.includes('catalogJoin') || /vercel\.app|qoder\.website/.test(out)) {
     throw new Error('El paquete comercial no puede incluir endpoints del sitio');
   }
   return out;
 }
 
-function inlineAssets(html, css, favicon, bundle, texts = {}, workerBundle = '') {
+function inlineAssets(html, css, favicon, bundle, texts = {}, workerBundle = '', images = {}) {
   let out = html;
   out = out.replace('<link rel="stylesheet" href="styles.css">', `<style>\n${css}\n  </style>`);
-  out = out.replace('<link rel="icon" href="favicon.svg" type="image/svg+xml">',
-    `<link rel="icon" href="data:image/svg+xml;base64,${favicon}" type="image/svg+xml">`);
+  if (favicon) {
+    out = out.replace('<link rel="icon" href="favicon.svg" type="image/svg+xml">',
+      `<link rel="icon" href="data:image/svg+xml;base64,${favicon}" type="image/svg+xml">`);
+  }
+  for (const [name, uri] of Object.entries(images)) {
+    out = out.split(`"${name}"`).join(`"${uri}"`);
+    if (out.includes(`"${name}"`)) throw new Error(`Falta incrustar ${name} en la version de un archivo`);
+  }
   const workerTag = workerBundle
     ? `<script type="text/plain" id="tbt-worker-src">\n${workerBundle.replace(/<\/script/gi, '<\\/script')}\n  </script>\n  `
     : '';
@@ -195,7 +203,18 @@ await mkdir(pkgDir, { recursive: true });
 
 const html = await readFile(join(root, 'index.html'), 'utf8');
 const cssRaw = await readFile(join(root, 'styles.css'), 'utf8');
-const faviconRaw = await readFile(join(root, 'favicon.svg'));
+const BRAND = join(root, 'brand');
+const brandFiles = (await readdir(BRAND)).filter((name) => /\.(webp|png)$/.test(name));
+const brandUris = {};
+for (const name of brandFiles) {
+  const data = await readFile(join(BRAND, name));
+  const mime = name.endsWith('.png') ? 'image/png' : 'image/webp';
+  brandUris[`brand/${name}`] = `data:${mime};base64,${data.toString('base64')}`;
+}
+// El logotipo oficial se queda en el paquete tal cual: solo se copian los bytes.
+for (const needed of ['brand/the-blunt-tapes-logo.webp', 'brand/logo-lockup.webp', 'brand/logo-mark-square.webp', 'brand/favicon-64.webp']) {
+  if (!brandUris[needed]) throw new Error(`Falta el activo de marca ${needed}`);
+}
 
 const fontFiles = (await readdir(join(root, 'fonts'))).filter((name) => name.endsWith('.woff2'));
 let css = cssRaw;
@@ -223,7 +242,7 @@ const folderHtml = packagedHtml.replace('<script type="module" src="js/app.js"><
 
 await writeFile(join(pkgDir, 'index.html'), folderHtml, 'utf8');
 await cp(join(root, 'styles.css'), join(pkgDir, 'styles.css'));
-await cp(join(root, 'favicon.svg'), join(pkgDir, 'favicon.svg'));
+await cp(BRAND, join(pkgDir, 'brand'), { recursive: true });
 await cp(join(root, 'js'), join(pkgDir, 'js'), { recursive: true });
 await cp(join(root, 'fonts'), join(pkgDir, 'fonts'), { recursive: true });
 await cp(join(root, 'server.mjs'), join(pkgDir, 'server.mjs'));
@@ -301,11 +320,15 @@ Por el canal de compra de la plataforma donde adquiriste la licencia.
 await writeFile(join(pkgDir, 'LEEME-COMPRADOR.txt'), readme, 'utf8');
 
 const licenseText = await readFile(join(pkgDir, 'LICENCIA.txt'), 'utf8');
-const singleFile = inlineAssets(packagedHtml, css, faviconRaw.toString('base64'), bundle, {
+// En un archivo que se abre desde el disco no hay nada que previsualizar: la portada
+// social se quita en vez de arrastrar 147 KB de png dentro del html.
+const singleHtml = packagedHtml.replace(/^[ \t]*<meta[^>]*\b(?:og|twitter):image"[^>]*>\r?\n/gim, '');
+const singleFile = inlineAssets(singleHtml, css, '', bundle, {
   'LICENCIA.txt': licenseText,
   'LEEME-COMPRADOR.txt': readme,
-}, workerBundle);
+}, workerBundle, brandUris);
 await writeFile(join(pkgDir, `${PRODUCT}.html`), singleFile, 'utf8');
+if (/["']brand\//.test(singleFile)) throw new Error('Quedan rutas de marca sin incrustar en la version de un archivo');
 
 /* ---------- ZIP ---------- */
 
