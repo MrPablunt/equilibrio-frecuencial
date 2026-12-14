@@ -199,6 +199,11 @@
               <button id="exportJson" class="link-btn" type="button" disabled>Informe JSON</button>
             </div>
 
+            <div class="deliver-catalog">
+              <button id="catalogToggle" class="chip toggle" type="button" aria-pressed="false" disabled>Añadir al catálogo</button>
+              <p class="tiny" id="catalogNote"></p>
+            </div>
+
             <figure class="spectrum">
               <figcaption>
                 <span>Tu pista</span>
@@ -240,6 +245,18 @@
       </div>
 
       <div id="notice" class="notice" role="status" hidden></div>
+
+      <section class="catalog" aria-labelledby="catalogTitle">
+        <div class="catalog-head">
+          <div>
+            <p class="eyebrow accent">Catálogo<span id="catalogCount" class="catalog-count"></span></p>
+            <h2 class="catalog-title" id="catalogTitle">Canciones masterizadas aquí</h2>
+            <p class="tiny catalog-lead" id="catalogLead"></p>
+          </div>
+        </div>
+        <div class="catalog-list" id="catalogList"></div>
+        <p class="tiny" id="catalogEmpty" hidden>Aún no hay canciones: la tuya puede abrir el catálogo.</p>
+      </section>
 
       <section class="support" aria-labelledby="supportTitle">
         <div class="support-copy">
@@ -301,7 +318,7 @@
     </details>
   </footer>
 
-  <script>window.TBT_USAGE_ENDPOINT = '/functions/v1/app/api/usage';window.TBT_COMMENTS_ENDPOINT = '/functions/v1/app/api/comments';</script>
+  <script>window.TBT_USAGE_ENDPOINT = '/functions/v1/app/api/usage';window.TBT_COMMENTS_ENDPOINT = '/functions/v1/app/api/comments';window.TBT_CATALOG_ENDPOINT = '/functions/v1/app/api/catalog';</script>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>

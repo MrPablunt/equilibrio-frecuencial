@@ -1,0 +1,155 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const mem = new Map();
+globalThis.window = {
+  location: { hostname: 'localhost' },
+  localStorage: {
+    getItem: (key) => (mem.has(key) ? mem.get(key) : null),
+    setItem: (key, value) => { mem.set(key, String(value)); },
+    removeItem: (key) => { mem.delete(key); },
+  },
+};
+
+const {
+  CATALOG_KEY, LOCAL_MAX, TITLE_MAX,
+  cleanTitle, fmtDate, trackSignature, statsFor,
+  localCatalog, addLocal, removeLocal,
+} = await import('../js/app/catalog.js');
+const { state } = await import('../js/app/state.js');
+
+const LF = String.fromCharCode(10);
+
+test('cleanTitle aplana el nombre y quita espacios sobrantes', () => {
+  assert.equal(cleanTitle('  808' + LF + 'caido   ' + String.fromCharCode(9) + 'mix '), '808 caido mix');
+});
+
+test('cleanTitle respeta el limite del servidor', () => {
+  assert.equal(TITLE_MAX, 90);
+  assert.equal(cleanTitle('c'.repeat(140)).length, 90);
+  assert.equal(cleanTitle(null), '');
+  assert.equal(cleanTitle('   '), '');
+});
+
+test('cleanTitle rechaza lo que huele a publicidad', () => {
+  assert.equal(cleanTitle('mi mix https://soundcloud.com/x'), '');
+  assert.equal(cleanTitle('escríbeme a t.me/usuario'), '');
+  assert.equal(cleanTitle('www.tbtmaster.com'), '');
+});
+
+test('trackSignature sella el master sin depender del id', () => {
+  const a = trackSignature({ title: 'Nocturno 2', stats: { lufs: -9.5, true_peak: -1.02, lra: 7.1, channels: 2 } });
+  const b = trackSignature({ title: '  NOCTURNO  2 ', stats: { lufs: -9.5, true_peak: -1.02, lra: 7.1, channels: 2 } });
+  assert.equal(a, b);
+  const c = trackSignature({ title: 'Nocturno 2', stats: { lufs: -11.2, true_peak: -1.02, lra: 7.1, channels: 2 } });
+  assert.notEqual(a, c);
+});
+
+test('statsFor solo guarda las medidas conocidas y redondeadas', () => {
+  state.reference = null;
+  const track = {
+    name: 'demo.wav',
+    sampleRate: 44100,
+    bitDepth: 24,
+    channels: [1, 2],
+    duration: 213.456,
+    analysis: { lufs: -19.837 },
+  };
+  const processed = {
+    analysis: { lufs: -9.54, truePeak: -1.023, lra: 7.06 },
+    appliedLufs: -9.5,
+    requestedLufs: -9.5,
+    adapted: false,
+    limiter: { maxGrDb: 6.18 },
+    kick: { maxDuck: 2.41 },
+    glue: { maxGr: 3.02 },
+  };
+  const stats = statsFor(track, processed, { entries: [1, 2] });
+  assert.deepEqual(stats, {
+    lufs: -9.54,
+    lufs_in: -19.84,
+    true_peak: -1.02,
+    lra: 7.06,
+    applied_lufs: -9.5,
+    requested_lufs: -9.5,
+    max_gr_db: 6.18,
+    kick_duck_db: 2.41,
+    glue_gr_db: 3.02,
+    sample_rate: 44100,
+    bit_depth: 24,
+    channels: 2,
+    duration_s: 213.46,
+    batch_size: 2,
+    adapted: false,
+    reference: false,
+  });
+});
+
+test('statsFor ignora lo que no es un numero finito', () => {
+  state.reference = true;
+  const stats = statsFor(
+    { sampleRate: 48000, channels: [1], duration: Infinity, analysis: {} },
+    { analysis: { lufs: NaN, truePeak: -0.9 }, limiter: {}, kick: null, glue: null },
+    null,
+  );
+  assert.equal(stats.true_peak, -0.9);
+  assert.equal('lufs' in stats, false);
+  assert.equal('duration_s' in stats, false);
+  assert.equal(stats.reference, true);
+  state.reference = null;
+});
+
+test('el catalogo local guarda, evita duplicados y deja quitar', () => {
+  mem.clear();
+  assert.deepEqual(localCatalog(), []);
+  const entry = { key: 'a|1', title: 'Tha Blunt', tone: 'Grave', stats: { lufs: -9.4 } };
+  addLocal({ ...entry, created_at: '2026-12-14T00:00:00.000Z' });
+  addLocal({ ...entry, created_at: '2026-12-14T00:05:00.000Z' });
+  addLocal({ key: 'b|2', title: 'Otra', tone: 'Clara', stats: { lufs: -11 }, created_at: '2026-12-14T00:06:00.000Z' });
+  const list = localCatalog();
+  assert.equal(list.length, 2);
+  assert.equal(list[0].key, 'b|2');
+  assert.equal(JSON.parse(mem.get(CATALOG_KEY)).length, 2);
+  removeLocal('b|2');
+  assert.deepEqual(localCatalog().map((row) => row.key), ['a|1']);
+});
+
+test('el catalogo local no pasa del maximo', () => {
+  mem.clear();
+  for (let i = 0; i < LOCAL_MAX + 12; i++) {
+    addLocal({ key: `k${i}`, title: `Pista ${i}`, stats: {}, created_at: '2026-12-14T00:00:00.000Z' });
+  }
+  assert.equal(localCatalog().length, LOCAL_MAX);
+  assert.equal(localCatalog()[0].key, `k${LOCAL_MAX + 11}`);
+});
+
+test('fmtDate usa unidades cortas', () => {
+  const now = Date.parse('2026-12-14T12:00:00.000Z');
+  assert.equal(fmtDate('2026-12-14T11:59:30.000Z', now), 'ahora');
+  assert.equal(fmtDate('2026-12-14T11:40:00.000Z', now), 'hace 20 min');
+  assert.equal(fmtDate('2026-12-14T09:00:00.000Z', now), 'hace 3 h');
+  assert.equal(fmtDate('2026-12-09T12:00:00.000Z', now), '9 dic');
+  assert.equal(fmtDate('sin-fecha', now), '');
+});
+
+const serverSrc = await readFile(new URL('../../site/functions/routes.mjs', import.meta.url), 'utf8');
+
+test('el cliente manda exactamente lo que el servidor acepta', () => {
+  assert.equal(TITLE_MAX, Number(serverSrc.match(/const TRACK_TITLE_MAX = (\d+)/)[1]));
+  const block = serverSrc.match(/const TRACK_STAT_KEYS = new Set\(\[([\s\S]*?)\]\);/)[1];
+  const serverKeys = [...block.matchAll(/'([a-z_]+)'/g)].map((found) => found[1]).sort();
+  state.reference = false;
+  const clientKeys = Object.keys(statsFor(
+    { sampleRate: 44100, bitDepth: 24, channels: [1, 2], duration: 180, analysis: { lufs: -20 } },
+    { analysis: { lufs: -9.5, truePeak: -1, lra: 7 }, appliedLufs: -9.5, requestedLufs: -9.5, limiter: { maxGrDb: 6 }, kick: { maxDuck: 2 }, glue: { maxGr: 3 } },
+    { entries: [1] },
+  )).sort();
+  assert.deepEqual(clientKeys, serverKeys);
+});
+
+test('los eventos del catalogo estan registrados en el servidor', () => {
+  const kinds = serverSrc.match(/const EVENT_KINDS = new Set\(\[([\s\S]*?)\]\);/)[1];
+  assert.match(kinds, /'catalog_add'/);
+  assert.match(kinds, /'catalog_remove'/);
+});

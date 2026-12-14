@@ -679,6 +679,12 @@ main {
 .downloads { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
 .downloads .wide { flex: 1 1 auto; }
 
+.deliver-catalog { display: flex; align-items: center; gap: 10px 12px; flex-wrap: wrap; margin: -6px 0 16px; }
+.deliver-catalog .toggle { cursor: pointer; min-height: 38px; color: var(--ink); }
+.deliver-catalog .toggle[aria-pressed="true"] { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent-deep); }
+.deliver-catalog .toggle:disabled { opacity: .45; cursor: not-allowed; }
+.deliver-catalog .tiny { flex: 1 1 240px; color: var(--muted); }
+
 /* ---------- Espectro ---------- */
 
 .spectrum { margin: 0 0 16px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--inset); }
@@ -729,6 +735,55 @@ main {
 
 .toolbar-left, .toolbar-right { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .toolbar .link-btn { padding: 4px 6px; }
+
+/* ---------- Catalogo ---------- */
+
+.catalog {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 14px;
+  margin-top: 16px;
+  padding: calc(18px * var(--site-space, 1)) calc(20px * var(--site-space, 1));
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--shadow-1);
+  backdrop-filter: blur(14px) saturate(1.05);
+  -webkit-backdrop-filter: blur(14px) saturate(1.05);
+}
+.catalog-head { flex: 1 1 100%; }
+.catalog-title { font-family: var(--font-display); font-size: 18px; font-weight: 500; letter-spacing: -.03em; }
+.catalog-count { margin-left: 7px; font: 400 12px/1 var(--font-mono); color: var(--accent); }
+.catalog-lead { margin-top: 4px; max-width: 62ch; color: var(--muted); font-size: 14px; line-height: 1.55; }
+.catalog-list { flex: 1 1 100%; display: grid; gap: 8px; }
+.catalog-list:empty { display: none; }
+.catalog-row {
+  display: flex;
+  align-items: center;
+  gap: 10px 12px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border: 1px solid var(--line-soft);
+  border-radius: calc(var(--radius) - 3px);
+  background: var(--panel-2);
+}
+.catalog-name { flex: 1 1 180px; min-width: 0; font-size: 14px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.catalog-tone {
+  flex: none;
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--inset);
+  color: var(--muted);
+  font: 400 11px/1 var(--font-mono);
+}
+.catalog-nums { display: flex; gap: 14px; margin-left: auto; }
+.catalog-nums span { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+.catalog-nums b { font: 600 13px/1 var(--font-mono); color: var(--accent); }
+.catalog-nums small { font: 400 10px/1 var(--font-mono); color: var(--dim); letter-spacing: .05em; }
+.catalog-when { flex: none; min-width: 62px; text-align: right; font: 400 11px/1 var(--font-mono); color: var(--dim); }
+.catalog-remove { flex: none; padding: 0; font-size: 11px; color: var(--dim); }
 
 /* ---------- Donaciones ---------- */
 

@@ -6,6 +6,7 @@ import { resetLivePipeline, setLiveSpectrum, updateLivePipeline } from './livesc
 import { analyzeAudio, generateDemoAudio } from './engine.js';
 import { ensureContext, stopPlayback } from './playback.js';
 import { processTracks } from './processing.js';
+import { syncCatalogUi } from './catalog.js';
 import { track } from './telemetry.js';
 
 async function readAudioFile(file, onProgress) {
@@ -193,5 +194,6 @@ export function resetApp() {
   $('clearRef').hidden = true;
   setNotice('');
   updatePresetButtons();
+  syncCatalogUi();
   showOnly('drop');
 }

@@ -3,6 +3,7 @@ import { RAP, STAGE_LABELS, state } from './state.js';
 import { $, clamp, escapeHtml, fmtHz, fmtNum, fmtSigned, presetName } from './format.js';
 import { drawSpectrum } from './spectrum.js';
 import { stopLivePipeline } from './livescope.js';
+import { syncCatalogUi } from './catalog.js';
 
 let noticeTimer = null;
 export function setNotice(message, kind = '') {
@@ -202,6 +203,7 @@ export function renderResult() {
   renderApplied();
   renderBatch();
   updateABButtons();
+  syncCatalogUi();
   drawSpectrum();
 
   const corr = p.correction;

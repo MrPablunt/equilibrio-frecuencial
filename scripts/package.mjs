@@ -160,6 +160,7 @@ function stripPublicLinks(html) {
   // El muro de comentarios tambien queda fuera: sin servidor no hay nada que listar.
   out = out.replace(/\s*<div class="support-comments"[\s\S]*?<\/div>\s*<\/section>/, '\n      </section>');
   if (out.includes('TBT_USAGE_ENDPOINT') || out.includes('TBT_COMMENTS_ENDPOINT')
+    || out.includes('TBT_CATALOG_ENDPOINT')
     || out.includes('/functions/v1/app') || out.includes('commentsBlock')) {
     throw new Error('El paquete comercial no puede incluir endpoints del sitio');
   }
@@ -207,7 +208,7 @@ const workerBundle = await bundleJs('dsp/worker.js', { prune: true });
 // Lo que se quita del HTML son las asignaciones de rutas; el codigo inerte puede
 // leer la variable, pero en la copia vendida nunca encuentra con que llenarla.
 for (const [name, code] of [['app', bundle], ['worker', workerBundle]]) {
-  if (code.includes('/functions/v1') || /window\.TBT_(USAGE|COMMENTS)_ENDPOINT\s*=[^=]/.test(code)) {
+  if (code.includes('/functions/v1') || /window\.TBT_(USAGE|COMMENTS|CATALOG)_ENDPOINT\s*=[^=]/.test(code)) {
     throw new Error(`El bundle ${name} del paquete vendido incluye rutas de red`);
   }
 }
