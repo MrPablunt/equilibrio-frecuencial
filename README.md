@@ -306,15 +306,15 @@ No incluido y declarado como tal aquí: compresión multibanda, curvas objetivo 
 
 ## Identidad visual
 
-El **logotipo oficial de The Blunt Tapes** manda en la interfaz y entra como imagen real, no como texto disfrazado. Los archivos viven en `brand/` y se sirven en local, sin CDN:
+El **logotipo oficial de The Blunt Tapes** manda en la interfaz y entra como imagen real, no como texto disfrazado. Los archivos viven en `brand/` y se sirven en local, sin CDN. Todo lo que aparece en pantalla es **transparente y sin fondo horneado**: emblema en oro profundo, logotipo en tinta `--site-fg` y la línea «MASTERING» en oro parejo, adaptados al lienzo claro de la página. `tools/brand-light.py` los regenera desde el master cuando haga falta.
 
 | Archivo | Bytes | Dónde se usa |
 | --- | --- | --- |
-| `the-blunt-tapes-logo.webp` | 303 796 | El master entregado, tal cual: bytes y cabecera intactos, sin redimensionar ni recomprimir. Vive en el repositorio y viaja en el ZIP, no en la página. |
-| `logo-lockup.webp` | 67 828 | El hero: `<h2 class="hero-title hero-title-logo">` con el lockup dentro, limitado a `min(100%, 392px)` de ancho. |
-| `logo-mark-square.webp` | 11 130 | Marca de la cabecera (`.brand-mark`, 176×176 intrínseco, mostrado al 86 %), el pie (repetido con `aria-hidden="true"` para no leerlo dos veces) y `apple-touch-icon`. |
-| `favicon-64.webp` | 692 | `<link rel="icon">`. |
-| `og-image.png` | 146 860 | `og:image` y `twitter:image`, apuntando a la URL pública del archivo. |
+| `the-blunt-tapes-logo.webp` | 303 796 | El master entregado, tal cual: bytes y cabecera intactos, sin redimensionar ni recomprimir. Es la fuente de la que salen los demás; vive en el repositorio y viaja en el ZIP, no en la página. |
+| `logo-lockup.webp` | 66 918 | El hero: `<h2 class="hero-title hero-title-logo">` con el lockup de 640×403 sobre transparencia, limitado a `min(100%, 336px)` de ancho. `.hero-title-logo` ya no pinta placa: sin degradado, sin borde, sin sombra. |
+| `logo-mark-square.webp` | 12 480 | Marca de la cabecera (`.brand-mark`, 176×176 intrínseco dentro de un hueco de 46 px) y del pie (38 px, repetido con `aria-hidden="true"` para no leerlo dos veces), y `apple-touch-icon`. `.brand-emblem` perdió la placa oscura, el borde y la sombra: el emblema va directo sobre el fondo. |
+| `favicon-64.webp` | 1 840 | `<link rel="icon">`, con el trazo engrosado un píxel para que el oro fino no desaparezca a 16 px en la pestaña. |
+| `og-image.png` | 146 860 | `og:image` y `twitter:image`, apuntando a la URL pública del archivo. Es la única pieza opaca: una tarjeta social se compone sobre fondo oscuro por contrato. |
 
 En la copia vendida, los tres activos que aparecen en pantalla quedan **incrustados como `data:image/webp`** dentro del HTML de un archivo (5 ocurrencias) y el ZIP lleva además la carpeta `brand/` completa (5 archivos). El build **falla** si sobrevive cualquier ruta `brand/` sin incrustar o si falta alguno de los cuatro activos que consume la interfaz, y la portada social se reescribe a `brand/og-image.png` en la versión con carpetas y se **elimina** en la de un archivo: un HTML que se abre desde el disco no tiene nada que previsualizar en una red social, y no se le meten 196 KB de base64 dentro por una etiqueta muerta. El `title`, la `meta description`, `color-scheme` y `theme-color` siguen siendo los de TBT Mastering Bot; donde el texto decía «The Blunt Tapes» ahora lo dice el logotipo.
 
