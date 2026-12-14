@@ -200,7 +200,12 @@
             </div>
 
             <div class="deliver-catalog">
-              <button id="catalogToggle" class="chip toggle" type="button" aria-pressed="false" disabled>Añadir al catálogo</button>
+              <div class="artist-fields">
+                <input id="catalogArtist" class="field" type="text" maxlength="60" autocomplete="nickname" placeholder="Tu artista" aria-label="Nombre del artista">
+                <input id="catalogSpotify" class="field" type="url" maxlength="200" inputmode="url" autocomplete="off" placeholder="https://open.spotify.com/intl-es/artist/..." aria-label="Enlace de Spotify">
+                <input id="catalogYoutube" class="field" type="url" maxlength="200" inputmode="url" autocomplete="off" placeholder="https://youtube.com/@..." aria-label="Enlace de YouTube">
+              </div>
+              <button id="catalogToggle" class="chip toggle" type="button" aria-pressed="false" disabled>Añadir a la red de artistas</button>
               <p class="tiny" id="catalogNote"></p>
             </div>
 
@@ -249,10 +254,11 @@
       <section class="catalog" aria-labelledby="catalogTitle">
         <div class="catalog-head">
           <div>
-            <p class="eyebrow accent">Catálogo<span id="catalogCount" class="catalog-count"></span></p>
-            <h2 class="catalog-title" id="catalogTitle">Canciones masterizadas aquí</h2>
+            <p class="eyebrow accent">Red de artistas<span id="catalogCount" class="catalog-count"></span></p>
+            <h2 class="catalog-title" id="catalogTitle">Artistas masterizados aquí</h2>
             <p class="tiny catalog-lead" id="catalogLead"></p>
           </div>
+          <input id="catalogSearch" class="field catalog-search" type="search" maxlength="60" placeholder="Buscar artista o canción" aria-label="Buscar en el catálogo">
         </div>
         <div class="catalog-list" id="catalogList"></div>
         <p class="tiny" id="catalogEmpty" hidden>Aún no hay canciones: la tuya puede abrir el catálogo.</p>

@@ -2,11 +2,20 @@ import { $, fmtNum } from './format.js';
 import { state } from './state.js';
 
 export const CATALOG_KEY = 'tbt.catalog.v1';
+const PROFILE_KEY = 'tbt.artist.profile.v1';
 export const TITLE_MAX = 90;
+export const ARTIST_MAX = 60;
+export const LINK_MAX = 200;
+export const LINK_KEYS = ['spotify', 'youtube'];
 const VISITOR_KEY = 'tbt.visitor.v1';
 export const LOCAL_MAX = 60;
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const TONE_NAMES = { grave: 'Grave', clara: 'Clara', brillo: 'Brillo' };
+const LINK_NAMES = { spotify: 'Spotify', youtube: 'YouTube' };
+export const LINK_HOSTS = {
+  spotify: ['open.spotify.com', 'music.spotify.com'],
+  youtube: ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com', 'youtu.be'],
+};
 const SPAM = /(https?:[/][/]|www[.]|t[.]me[/]|t[.]ly[/]|discord[.](gg|me)[/]|mailto:|@[a-zA-Z0-9_-]+[.][a-zA-Z]{2,})/i;
 
 function store() {
@@ -65,6 +74,99 @@ export function cleanTitle(value) {
     .trim()
     .slice(0, TITLE_MAX);
   return SPAM.test(flat) ? '' : flat;
+}
+
+export function cleanArtist(value) {
+  if (typeof value !== 'string') return '';
+  const flat = value
+    .replace(/[\s\u00a0\u2028\u2029]+/g, ' ')
+    .trim()
+    .slice(0, ARTIST_MAX);
+  return SPAM.test(flat) ? '' : flat;
+}
+
+// Un enlace de artista solo sirve si es https y apunta a Spotify o a YouTube.
+export function cleanLink(kind, value) {
+  if (typeof value !== 'string') return '';
+  const raw = value.trim().slice(0, LINK_MAX);
+  if (!raw || /\s/.test(raw)) return '';
+  let url = null;
+  try {
+    url = new URL(raw);
+  } catch {
+    return '';
+  }
+  if (url.protocol !== 'https:') return '';
+  if (!(LINK_HOSTS[kind] ?? []).includes(url.hostname)) return '';
+  if (url.username || url.password || url.port) return '';
+  const clean = `https://${url.hostname}${url.pathname}${url.search}`;
+  return clean.length <= LINK_MAX ? clean : '';
+}
+
+export function linkKind(value) {
+  for (const kind of LINK_KEYS) {
+    if (cleanLink(kind, value)) return kind;
+  }
+  return null;
+}
+
+// El enlace se guarda segun su dominio, no segun el cuadro donde lo pegaron.
+export function cleanLinks(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const out = {};
+  for (const key of LINK_KEYS) {
+    const value = raw[key];
+    if (value == null || value === '') continue;
+    const kind = linkKind(value);
+    if (!kind || out[kind]) continue;
+    out[kind] = cleanLink(kind, value);
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+// Enlace escrito a medias: hay texto pero ningun dominio de la lista blanca lo reconoce.
+export function brokenLink(value) {
+  if (value == null || value === '') return false;
+  return !linkKind(value);
+}
+
+function fieldValue(id) {
+  const node = $(id);
+  return node && typeof node.value === 'string' ? node.value : '';
+}
+
+export function formProfile() {
+  const links = {};
+  for (const key of LINK_KEYS) {
+    const raw = fieldValue(key === 'spotify' ? 'catalogSpotify' : 'catalogYoutube');
+    const kind = linkKind(raw);
+    if (kind && !links[kind]) links[kind] = cleanLink(kind, raw);
+  }
+  return {
+    artist: cleanArtist(fieldValue('catalogArtist')),
+    links: Object.keys(links).length ? links : null,
+  };
+}
+
+export function savedProfile() {
+  const raw = readJson(PROFILE_KEY, null);
+  if (!raw || typeof raw !== 'object') return { artist: '', links: null };
+  return { artist: cleanArtist(raw.artist), links: cleanLinks(raw.links) };
+}
+
+function rememberProfile(profile) {
+  writeJson(PROFILE_KEY, { artist: profile.artist, links: profile.links });
+}
+
+function prefillProfile() {
+  const saved = savedProfile();
+  const artist = $('catalogArtist');
+  if (artist && !fieldValue('catalogArtist')) artist.value = saved.artist;
+  for (const kind of LINK_KEYS) {
+    const id = kind === 'spotify' ? 'catalogSpotify' : 'catalogYoutube';
+    const node = $(id);
+    if (node && !fieldValue(id) && saved.links?.[kind]) node.value = saved.links[kind];
+  }
 }
 
 export function fmtDate(iso, now = Date.now()) {
@@ -134,6 +236,7 @@ export function removeLocal(key) {
 
 let rows = [];
 let busy = false;
+let query = '';
 let onEvent = () => {};
 
 function isMine(key) {
@@ -145,11 +248,14 @@ function currentEntry() {
   const title = cleanTitle(state.track.name);
   if (!title) return null;
   const stats = statsFor(state.track, state.processed, state.batch);
+  const profile = formProfile();
   return {
     key: trackSignature({ title, stats }),
     title,
+    artist: profile.artist || null,
     preset: state.preset ?? null,
     tone: state.reference ? 'Referencia' : (TONE_NAMES[state.preset] ?? '—'),
+    links: profile.links,
     stats,
   };
 }
@@ -159,16 +265,45 @@ function message(text) {
   if (node) node.textContent = text;
 }
 
+function fmtTimeShort(seconds) {
+  if (typeof seconds !== 'number' || !Number.isFinite(seconds) || seconds <= 0) return '—';
+  return (seconds / 60).toFixed(1).replace('.', ',');
+}
+
+function linkNode(kind, href) {
+  const anchor = document.createElement('a');
+  anchor.className = `catalog-link catalog-link-${kind}`;
+  anchor.href = href;
+  anchor.target = '_blank';
+  anchor.rel = 'noopener noreferrer nofollow';
+  anchor.textContent = LINK_NAMES[kind];
+  return anchor;
+}
+
 function rowNode(entry, opts = {}) {
   const card = document.createElement('div');
   card.className = 'catalog-row';
   const name = document.createElement('span');
   name.className = 'catalog-name';
   name.textContent = entry.title;
+  card.append(name);
+  if (entry.artist) {
+    const artist = document.createElement('span');
+    artist.className = 'catalog-artist';
+    artist.textContent = entry.artist;
+    card.append(artist);
+  }
   const tone = document.createElement('span');
   tone.className = 'catalog-tone';
   tone.textContent = entry.tone || TONE_NAMES[entry.preset] || '';
-  card.append(name, tone);
+  card.append(tone);
+  const links = document.createElement('span');
+  links.className = 'catalog-links';
+  for (const kind of LINK_KEYS) {
+    const href = cleanLink(kind, entry.links?.[kind]);
+    if (href) links.append(linkNode(kind, href));
+  }
+  if (links.children && links.children.length) card.append(links);
   const stats = document.createElement('span');
   stats.className = 'catalog-nums';
   const s = entry.stats ?? {};
@@ -203,9 +338,9 @@ function rowNode(entry, opts = {}) {
   return card;
 }
 
-function fmtTimeShort(seconds) {
-  if (typeof seconds !== 'number' || !Number.isFinite(seconds) || seconds <= 0) return '—';
-  return (seconds / 60).toFixed(1).replace('.', ',');
+function visibleRows() {
+  if (!query) return rows;
+  return rows.filter((entry) => `${entry.artist ?? ''} ${entry.title}`.toLowerCase().includes(query));
 }
 
 function paint() {
@@ -214,12 +349,39 @@ function paint() {
   const total = $('catalogCount');
   if (!list) return;
   const local = !endpoint();
-  list.replaceChildren(...rows.map((entry) => rowNode(entry, {
+  const shown = visibleRows();
+  list.replaceChildren(...shown.map((entry) => rowNode(entry, {
     local,
     removable: local || entry.mine,
   })));
-  if (empty) empty.hidden = rows.length > 0;
-  if (total) total.textContent = rows.length ? `${rows.length}` : '';
+  if (empty) {
+    empty.hidden = shown.length > 0;
+    if (query && rows.length && !shown.length) {
+      empty.textContent = `Ninguna canción coincide con «${query}».`;
+    } else if (query) {
+      empty.textContent = 'Escribe un artista o una canción para filtrar la red.';
+    } else if (local) {
+      empty.textContent = 'Aún no hay canciones en este equipo: la tuya puede abrir la lista.';
+    } else {
+      empty.textContent = 'Aún no hay canciones: la tuya puede abrir el catálogo.';
+    }
+  }
+  if (total) total.textContent = shown.length ? `${shown.length}` : '';
+}
+
+function rowFromServer(row) {
+  return {
+    key: trackSignature(row),
+    id: row.id,
+    title: row.title,
+    artist: cleanArtist(row.artist) || null,
+    preset: row.preset,
+    tone: row.tone,
+    links: cleanLinks(row.links),
+    stats: row.stats ?? {},
+    created_at: row.created_at,
+    mine: row.mine === true,
+  };
 }
 
 async function load() {
@@ -233,16 +395,7 @@ async function load() {
     const response = await fetch(`${url}?visitor_id=${encodeURIComponent(visitorId())}`);
     const data = await response.json().catch(() => null);
     if (!response.ok || !Array.isArray(data?.tracks)) throw new Error();
-    rows = data.tracks.map((row) => ({
-      key: trackSignature(row),
-      id: row.id,
-      title: row.title,
-      preset: row.preset,
-      tone: row.tone,
-      stats: row.stats ?? {},
-      created_at: row.created_at,
-      mine: row.mine === true,
-    }));
+    rows = data.tracks.map(rowFromServer);
   } catch {
     rows = [];
     message('No se pudo cargar el catálogo.');
@@ -260,7 +413,7 @@ async function put(entry) {
     addLocal({ ...entry, created_at: new Date().toISOString() });
     rows = localCatalog().map((row) => ({ ...row, mine: true }));
     paint();
-    onEvent('catalog_add', { data: { local: 1 } });
+    onEvent('catalog_add', { data: { local: 1, linked: entry.links ? LINK_KEYS.filter((k) => entry.links[k]).length : 0 } });
     return true;
   }
   try {
@@ -270,33 +423,34 @@ async function put(entry) {
       body: JSON.stringify({
         visitor_id: visitorId(),
         title: entry.title,
+        artist: entry.artist,
         preset: entry.preset,
         tone: entry.tone,
+        links: entry.links,
         stats: entry.stats,
       }),
     });
     const data = await response.json().catch(() => null);
     if (!response.ok || !data?.track) {
-      message(data?.error === 'too_fast' || data?.error === 'daily_limit'
-        ? 'Ya añadiste pistas hace poco, espera un momento.'
-        : 'No se pudo añadir al catálogo.');
+      const code = data?.error;
+      message(code === 'invalid_link'
+        ? 'Ese enlace no vale: solo Spotify (open.spotify.com) o YouTube (youtube.com, youtu.be).'
+        : code === 'invalid_artist'
+          ? 'El nombre del artista no puede llevar enlaces ni correos.'
+          : code === 'too_fast' || code === 'daily_limit'
+            ? 'Ya añadiste pistas hace poco, espera un momento.'
+            : 'No se pudo añadir al catálogo.');
       return false;
     }
-    rows = [
-      {
-        key: trackSignature(data.track),
-        id: data.track.id,
-        title: data.track.title,
-        preset: data.track.preset,
-        tone: data.track.tone,
-        stats: data.track.stats ?? {},
-        created_at: data.track.created_at,
-        mine: true,
-      },
-      ...rows.filter((row) => row.key !== trackSignature(data.track)),
-    ];
+    const added = rowFromServer({ ...data.track, mine: true });
+    rows = [added, ...rows.filter((row) => row.key !== added.key)];
     paint();
-    onEvent('catalog_add', { data: { tracks: entry.stats.batch_size ?? 1 } });
+    onEvent('catalog_add', {
+      data: {
+        tracks: entry.stats.batch_size ?? 1,
+        linked: entry.links ? LINK_KEYS.filter((kind) => entry.links[kind]).length : 0,
+      },
+    });
     return true;
   } catch {
     message('No se pudo añadir: revisa tu conexión.');
@@ -331,21 +485,27 @@ async function takeOut(entry) {
   }
 }
 
+function formBroken() {
+  return brokenLink(fieldValue('catalogSpotify')) || brokenLink(fieldValue('catalogYoutube'));
+}
+
 function syncToggle() {
   const button = $('catalogToggle');
   if (!button) return;
   const entry = currentEntry();
-  const enabled = !!entry && !state.busy && !busy;
+  const enabled = !!entry && !state.busy && !busy && !formBroken();
   button.disabled = !enabled;
   const inside = !!entry && isMine(entry.key);
   button.setAttribute('aria-pressed', inside ? 'true' : 'false');
   button.classList.toggle('active', inside);
-  button.textContent = inside ? 'En el catálogo · quitar' : 'Añadir al catálogo';
+  button.textContent = inside ? 'En la red · quitar' : 'Añadir a la red de artistas';
   const note = $('catalogNote');
   if (note) {
-    note.textContent = entry && !inside
-      ? 'Al entregar el master puedes dejar esta canción en el catálogo: solo el título y las medidas, nunca el audio.'
-      : '';
+    note.textContent = formBroken()
+      ? 'El enlace debe empezar por https://open.spotify.com o https://youtube.com / https://youtu.be.'
+      : entry && !inside
+        ? 'Se publica tu artista, el título y las medidas reales, con tus enlaces de Spotify y YouTube si los pones. Nunca el audio.'
+        : '';
   }
 }
 
@@ -355,16 +515,21 @@ export function syncCatalogUi() {
 
 async function toggle() {
   const entry = currentEntry();
-  if (!entry || busy) return;
+  if (!entry || busy || formBroken()) return;
   busy = true;
   syncToggle();
   try {
     if (isMine(entry.key)) {
       await takeOut(entry);
-      message('Quité esta canción del catálogo.');
+      message('Quité esta canción de la red.');
     } else {
       const ok = await put(entry);
-      if (ok) message('La canción ya está en el catálogo.');
+      if (ok) {
+        rememberProfile(formProfile());
+        message(entry.artist
+          ? `${entry.title} ya está en la red como ${entry.artist}.`
+          : 'La canción ya está en el catálogo.');
+      }
     }
   } finally {
     busy = false;
@@ -376,18 +541,26 @@ function labelSections() {
   const title = $('catalogTitle');
   const lead = $('catalogLead');
   const shared = !!endpoint();
-  if (title) title.textContent = shared ? 'Canciones masterizadas aquí' : 'Catálogo de este equipo';
+  if (title) title.textContent = shared ? 'Red de artistas masterizados aquí' : 'Artistas de este equipo';
   if (lead) {
     lead.textContent = shared
-      ? 'Lo que la gente deja en el catálogo al entregar su master: título y medidas reales.'
-      : 'Las canciones que masterizaste en este equipo. Se guardan solo en tu navegador.';
+      ? 'Canciones que la gente deja al entregar su master, con su artista y sus enlaces de Spotify y YouTube.'
+      : 'Las canciones que masterizaste en este equipo, con tu artista y tus enlaces de Spotify y YouTube. No salen de tu navegador.';
   }
 }
 
 export function initCatalog(options = {}) {
   if (typeof options.track === 'function') onEvent = options.track;
   labelSections();
+  prefillProfile();
   $('catalogToggle')?.addEventListener('click', toggle);
+  const search = $('catalogSearch');
+  if (search) {
+    search.addEventListener('input', () => {
+      query = (typeof search.value === 'string' ? search.value : '').trim().toLowerCase();
+      paint();
+    });
+  }
   load();
   syncToggle();
 }

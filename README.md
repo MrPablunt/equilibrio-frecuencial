@@ -159,7 +159,7 @@ En la demo de 12 s, que lleva clics sintéticos propios en el kick y el clap, el
 npm test
 ```
 
-**67/67 en verde**, ~18 s, con `node:test`. Incluyen FFT contra DFT directa, LUFS y true peak contra FFmpeg `ebur128`, WAV 24 bits ida y vuelta, corrección por referencia, glue, limitador, subgraves M/S, tres presets normalizados y distintos, corrección de perfil medida con cinco etapas, separación kick/808 con kick intacto, control de aspereza que encuentra un timbre inyectado a 6,3 kHz y no dispara sobre ruido liso, flujo rap automático completo con verificación externa del WAV exportado, nivel común de varias pistas, objetivo común que baja cuando una pista no aguanta el nivel, paridad numérica entre el pipeline del worker y la cadena clásica, ZIP de lote válido (firmas, CRC, nombres y contenido), resumen de la base de uso (conteo, desgloses, medias de mastering y lista vacía) y reglas del muro de comentarios (texto en una línea, filtro de enlaces y fechas relativas), reglas del catálogo (mismo tope de título que el servidor, las 16 medidas admitidas y ninguna inventada, lista local sin duplicados y con tope de 60 y eventos declarados en la función) y continuidad del A/B sobre un `AudioContext` simulado (arranque en el punto de la otra versión, retorno al principio tras *Parar*, ninguna interrupción al repetir la misma, ganancia 1 sin igualar, la ganancia del salto de LUFS con **«Igualar nivel»** activo y esa ganancia recortada cuando chocaría con el techo de la pista, con el aviso citando el valor aplicado y no el teórico). En `tests/clicks.test.mjs` se añade la parte de chasquidos: el detector no ve nada en un tono puro y encuentra el impulso y el escalón inyectados, el limitador mantiene el techo con la ganancia en rampa, la saturación a 4× baja el aliasing más de 12 dB, el pre-enfriamiento recorta el transitorio de arranque por 20, los bordes salen en cero sin tocar el centro y la cadena completa no añade escalones. Si FFmpeg no está en la ruta esperada, las pruebas que lo usan se omiten y el resto corre igual.
+**75/75 en verde**, ~17 s, con `node:test`. Incluyen FFT contra DFT directa, LUFS y true peak contra FFmpeg `ebur128`, WAV 24 bits ida y vuelta, corrección por referencia, glue, limitador, subgraves M/S, tres presets normalizados y distintos, corrección de perfil medida con cinco etapas, separación kick/808 con kick intacto, control de aspereza que encuentra un timbre inyectado a 6,3 kHz y no dispara sobre ruido liso, flujo rap automático completo con verificación externa del WAV exportado, nivel común de varias pistas, objetivo común que baja cuando una pista no aguanta el nivel, paridad numérica entre el pipeline del worker y la cadena clásica, ZIP de lote válido (firmas, CRC, nombres y contenido), resumen de la base de uso (conteo, desgloses, medias de mastering y lista vacía) y reglas del muro de comentarios (texto en una línea, filtro de enlaces y fechas relativas), reglas del catálogo (mismo tope de título y de artista que el servidor, la misma lista blanca de dominios de Spotify y YouTube con enlaces normalizados por dominio y rechazados si llevan puerto, credenciales o `http`, las 16 medidas admitidas y ninguna inventada, lista local sin duplicados y con tope de 60 y eventos declarados en la función), interfaz del catálogo sobre un DOM sintético (artista y chips de enlaces pintados con `rel="noopener noreferrer nofollow"`, perfil recordado para la pista siguiente, botón bloqueado cuando el enlace no vale, buscador que filtra sin tocar el almacenamiento y alta que manda exactamente el contrato del servidor) y continuidad del A/B sobre un `AudioContext` simulado (arranque en el punto de la otra versión, retorno al principio tras *Parar*, ninguna interrupción al repetir la misma, ganancia 1 sin igualar, la ganancia del salto de LUFS con **«Igualar nivel»** activo y esa ganancia recortada cuando chocaría con el techo de la pista, con el aviso citando el valor aplicado y no el teórico). En `tests/clicks.test.mjs` se añade la parte de chasquidos: el detector no ve nada en un tono puro y encuentra el impulso y el escalón inyectados, el limitador mantiene el techo con la ganancia en rampa, la saturación a 4× baja el aliasing más de 12 dB, el pre-enfriamiento recorta el transitorio de arranque por 20, los bordes salen en cero sin tocar el centro y la cadena completa no añade escalones. Si FFmpeg no está en la ruta esperada, las pruebas que lo usan se omiten y el resto corre igual.
 
 ## Muro de comentarios
 
@@ -181,25 +181,32 @@ El texto se pinta siempre con `textContent`, nunca como HTML, y la tabla `site_c
 
 En la copia que se vende no hay muro: `scripts/package.mjs` borra el bloque y el Endpoint y falla si algo de eso sobrevive al empaquetado, y `initComments()` no muestra nada si no hay Endpoint configurado (tampoco en `localhost`).
 
-## Catálogo de canciones masterizadas
+## Red pública de artistas masterizados
 
-Al entregar un master, debajo de los botones de descarga, aparece **«Añadir al catálogo»**. Es opcional: si se activa, la canción entra en el catálogo con su título y sus medidas reales (LUFS, dBTP, LRA, duración, muestreo, bit depth, canales, carácter, si hubo referencia y si el nivel tuvo que adaptarse). **Nunca se guarda audio** ni ruta del archivo. Volver a pulsar la quita. Con un lote, el botón actúa sobre la pista que se está viendo y cada fila puede añadirse por separado.
+Al entregar un master, debajo de los botones de descarga, aparece **«Añadir a la red de artistas»** con tres cuadros opcionales: **Tu artista**, el **enlace de Spotify** y el **enlace de YouTube**. Es opcional: si se activa, la canción entra en la red con su artista, su título y sus medidas reales (LUFS, dBTP, LRA, duración, muestreo, bit depth, canales, carácter, si hubo referencia y si el nivel tuvo que adaptarse), además de los enlaces que se hayan puesto. **Nunca se guarda audio** ni ruta del archivo. Volver a pulsar la quita. Con un lote, el botón actúa sobre la pista que se está viendo y cada fila puede añadirse por separado.
 
-La sección **Catálogo** lista las canciones que ya entraron: en el sitio publicado son las de todo el mundo (las últimas 60, con «Quitar» solo en las propias); en la copia vendida y en `localhost` es la lista de ese equipo, guardada en `localStorage` bajo `tbt.catalog.v1` y con el título «Catálogo de este equipo».
+El cuadro de artista y los dos enlaces se recuerdan en `tbt.artist.profile.v1`, así que en la siguiente pista ya vienen escritos: se rellenan una vez y cada master sale publicado con su perfil. Un enlace que no sea de Spotify o de YouTube **bloquea el botón** y explica en el aviso qué formato sí sirve; no se envía nada a medias.
+
+La sección **Red de artistas** lista las canciones que ya entraron, con el artista en la primera línea de la fila, sus medidas y los chips **Spotify** y **YouTube** abriendo en pestaña nueva con `rel="noopener noreferrer nofollow"`. El buscador de la cabecera filtra por artista o título. En el sitio publicado son las de todo el mundo (las últimas 60, con «Quitar» solo en las propias); en la copia vendida y en `localhost` es la lista de ese equipo, guardada en `localStorage` bajo `tbt.catalog.v1` y con el título «Artistas de este equipo».
 
 Reglas que aplica la función del sitio (`site/functions/routes.mjs`) y que el cliente replica:
 
 | Regla | Valor |
 | --- | --- |
 | Título | hasta 90 caracteres, en una sola línea |
-| Enlaces, correos y usuarios de redes | rechazados |
+| Artista | hasta 60 caracteres, en una sola línea |
+| Enlaces en título y artista | rechazados |
+| Enlaces de perfil | solo `https`, como máximo 200 caracteres y sin puerto ni credenciales |
+| Dominios admitidos | `open.spotify.com`, `music.spotify.com`, `youtube.com`, `www.youtube.com`, `m.youtube.com`, `music.youtube.com`, `youtu.be` |
+| Enlace mal colocado | se guarda según su dominio, no según el cuadro donde se pegó |
+| Enlace de otro sitio | `invalid_link` 400 y el botón queda bloqueado |
 | Medidas | 16 claves admitidas, números redondeados a 2 decimales |
 | Frecuencia | 15 s entre altas del mismo visitante |
 | Tope diario | 30 canciones por visitante en 24 h |
 | Lista pública | últimas 60, orden descendente |
-| Borrado | solo el autor, probando su `visitor_id`; **Borrar mis datos** limpia también el catálogo |
+| Borrado | solo el autor, probando su `visitor_id`; **Borrar mis datos** limpia también la red |
 
-El título y las medidas se pintan siempre con `textContent`. La tabla `site_tracks` queda cerrada al público: únicamente la función del sitio (política `function_backend`) la lee y escribe, con índices por `created_at` y `visitor_id`. Rutas: `GET /functions/v1/app/api/catalog`, `POST /functions/v1/app/api/catalog` y `POST /functions/v1/app/api/catalog/delete`; en Vercel las reenvían `api/catalog.mjs` y `api/catalog/delete.mjs` con el `Origin` del sitio.
+El título, el artista y las medidas se pintan siempre con `textContent`; los enlaces salen de `cleanLink()` antes de convertirse en `href`, tanto al escribirlos como al pintarlos, así que un `localStorage` ajeno o una fila manipulada no pueden colar `javascript:` ni un dominio fuera de la lista. La tabla `site_tracks` (**9 columnas**: `id`, `visitor_id`, `title`, `artist`, `preset`, `tone`, `links`, `stats`, `created_at`; `links` es `jsonb`) queda cerrada al público: únicamente la función del sitio (política `function_backend`) la lee y escribe, con índices por `created_at` y `visitor_id`. Rutas: `GET /functions/v1/app/api/catalog`, `POST /functions/v1/app/api/catalog` y `POST /functions/v1/app/api/catalog/delete`; en Vercel las reenvían `api/catalog.mjs` y `api/catalog/delete.mjs` con el `Origin` del sitio.
 
 En la copia que se vende el Endpoint se borra del HTML y el empaquetador falla si `TBT_CATALOG_ENDPOINT` o cualquier `/functions/v1` sobrevive; `catalog.js` sigue funcionando en modo local porque el Endpoint simplemente no aparece.
 
@@ -250,7 +257,7 @@ Cada archivo tiene una responsabilidad única y depende solo de las capas inferi
 | `js/app/files.js` | Descarga de blobs y exportación WAV. |
 | `js/app/report.js` | Informes JSON y ZIP del lote. |
 | `js/app/comments.js` | Muro de comentarios: carga el listado, publica, quita el propio y pinta todo con `textContent`; sin Endpoint el bloque queda oculto. |
-| `js/app/catalog.js` | Catálogo de masterizaciones: sella cada pista, añade y quita, y pinta la lista. Con Endpoint usa la tabla compartida; sin él (copia vendida o `localhost`) guarda hasta 60 entradas en `localStorage`. |
+| `js/app/catalog.js` | Red de artistas: sella cada pista, guarda artista y enlaces validados, añade y quita, filtra por búsqueda y pinta la lista. Con Endpoint usa la tabla compartida; sin él (copia vendida o `localhost`) guarda hasta 60 entradas en `localStorage`. |
 | `js/app/telemetry.js` | Registro local de uso, consentimiento, envío anónimo, descarga y borrado de los datos del visitante. |
 | `js/app/main.js` | Enlace de eventos y arranque. |
 | `js/app/hero.js` | Hero decorativo: trazado espectral generado en el navegador y control de ambiente. |

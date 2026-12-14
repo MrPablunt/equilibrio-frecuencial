@@ -13,8 +13,8 @@ globalThis.window = {
 };
 
 const {
-  CATALOG_KEY, LOCAL_MAX, TITLE_MAX,
-  cleanTitle, fmtDate, trackSignature, statsFor,
+  CATALOG_KEY, LOCAL_MAX, TITLE_MAX, ARTIST_MAX, LINK_MAX, LINK_KEYS, LINK_HOSTS, linkKind,
+  cleanTitle, cleanArtist, cleanLink, cleanLinks, fmtDate, trackSignature, statsFor,
   localCatalog, addLocal, removeLocal,
 } = await import('../js/app/catalog.js');
 const { state } = await import('../js/app/state.js');
@@ -153,3 +153,53 @@ test('los eventos del catalogo estan registrados en el servidor', () => {
   assert.match(kinds, /'catalog_add'/);
   assert.match(kinds, /'catalog_remove'/);
 });
+
+test('cleanArtist aplana el nombre y respeta el limite del servidor', () => {
+  assert.equal(ARTIST_MAX, Number(serverSrc.match(/const TRACK_ARTIST_MAX = (\d+)/)[1]));
+  assert.equal(cleanArtist('  Tha   Blunt\nTapes '), 'Tha Blunt Tapes');
+  assert.equal(cleanArtist('p'.repeat(140)).length, ARTIST_MAX);
+  assert.equal(cleanArtist('escríbeme a t.me/usuario'), '');
+  assert.equal(cleanArtist(null), '');
+});
+
+test('cleanLink solo deja https de Spotify y YouTube', () => {
+  assert.equal(LINK_MAX, Number(serverSrc.match(/const TRACK_URL_MAX = (\d+)/)[1]));
+  assert.deepEqual(LINK_KEYS, ['spotify', 'youtube']);
+  const serverBlock = serverSrc.match(/const LINK_HOSTS = \{([\s\S]*?)\n\};/)[1];
+  for (const kind of LINK_KEYS) {
+    const line = serverBlock.match(new RegExp(`${kind}: new Set\\(\\[([^\\]]*)\\]`))[1];
+    const serverHosts = [...line.matchAll(/'([^']+)'/g)].map((found) => found[1]);
+    assert.deepEqual([...LINK_HOSTS[kind]].sort(), serverHosts.sort(), kind);
+  }
+  assert.equal(cleanLink('spotify', ' https://open.spotify.com/intl-es/artist/abc?si=7 '), 'https://open.spotify.com/intl-es/artist/abc?si=7');
+  assert.equal(cleanLink('spotify', 'http://open.spotify.com/track/abc'), '');
+  assert.equal(cleanLink('spotify', 'spotify:track:abc'), '');
+  assert.equal(cleanLink('spotify', 'https://open.spotify.com@evil.me/artist'), '');
+  assert.equal(cleanLink('spotify', 'https://open.spotify.com:8443/track/abc'), '');
+  assert.equal(cleanLink('spotify', 'javascript:alert(1)'), '');
+  assert.equal(cleanLink('youtube', 'https://youtu.be/abcdEF12'), 'https://youtu.be/abcdEF12');
+  assert.equal(cleanLink('youtube', 'https://music.youtube.com/watch?v=abc'), 'https://music.youtube.com/watch?v=abc');
+  assert.equal(cleanLink('youtube', 'https://soundcloud.com/pablunt'), '');
+  assert.equal(cleanLink('spotify', 'https://youtube.com/watch?v=abc'), '');
+  assert.equal(cleanLink('youtube', 'x'.repeat(300)), '');
+});
+
+test('cleanLinks guarda solo los enlaces validos', () => {
+  assert.deepEqual(cleanLinks({ spotify: 'https://open.spotify.com/artist/a', youtube: 'mal' }), { spotify: 'https://open.spotify.com/artist/a' });
+  assert.equal(cleanLinks({}), null);
+  assert.equal(cleanLinks(null), null);
+  assert.equal(cleanLinks(['https://open.spotify.com/artist/a']), null);
+  assert.deepEqual(cleanLinks({ spotify: 'https://open.spotify.com/artist/a', tiktok: 'https://tiktok.com/@a' }), { spotify: 'https://open.spotify.com/artist/a' });
+  assert.deepEqual(cleanLinks({ spotify: 'https://youtu.be/abc', youtube: '' }), { youtube: 'https://youtu.be/abc' });
+  assert.equal(linkKind('https://open.spotify.com/track/a'), 'spotify');
+  assert.equal(linkKind('https://drive.google.com/x'), null);
+});
+
+test('el servidor valida artista y enlaces antes de insertar', () => {
+  assert.match(serverSrc, /fail\('invalid_artist', 400\)/);
+  assert.match(serverSrc, /fail\('invalid_link', 400\)/);
+  assert.match(serverSrc, /\.select\('id,title,artist,preset,tone,links,stats,created_at,visitor_id'\)/);
+  assert.match(serverSrc, /const row = \{[\s\S]*?artist,[\s\S]*?links,[\s\S]*?stats,/);
+  assert.match(serverSrc, /function linkKind\(value\)/);
+});
+
