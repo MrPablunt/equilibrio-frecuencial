@@ -8,6 +8,9 @@
   "routes": [
     { "src": "/functions/v1/app/api/catalog/delete", "dest": "/api/catalog/delete" },
     { "src": "/functions/v1/app/api/catalog", "dest": "/api/catalog" },
+    { "src": "/functions/v1/app/api/network/join", "dest": "/api/network/join" },
+    { "src": "/functions/v1/app/api/network/leave", "dest": "/api/network/leave" },
+    { "src": "/functions/v1/app/api/network", "dest": "/api/network" },
     { "src": "/functions/v1/app/api/comments/delete", "dest": "/api/comments/delete" },
     { "src": "/functions/v1/app/api/comments", "dest": "/api/comments" },
     { "src": "/functions/v1/app/api/usage/delete", "dest": "/api/usage/delete" },

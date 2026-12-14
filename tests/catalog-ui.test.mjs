@@ -48,6 +48,8 @@ for (const id of [
   'catalogToggle', 'catalogNote', 'catalogHint', 'catalogTitle', 'catalogLead',
   'catalogList', 'catalogEmpty', 'catalogCount', 'catalogSearch',
   'catalogArtist', 'catalogSpotify', 'catalogYoutube',
+  'catalogJoin', 'catalogJoinText', 'catalogJoinYes', 'catalogJoinNo',
+  'catalogMember', 'catalogJoinAsk', 'catalogLeave',
 ]) {
   host(id);
 }
@@ -311,4 +313,200 @@ test('en el sitio compartido el alta se envia con el contrato del servidor', asy
   assert.equal(ids.get('catalogList').children.length, 1);
   globalThis.window.TBT_CATALOG_ENDPOINT = undefined;
   globalThis.window.location = { hostname: '127.0.0.1' };
+});
+
+/* ---------- Membresia: nadie aparece sin haberlo aceptado ---------- */
+
+const NETWORK_URL = '/functions/v1/app/api/network';
+const CATALOG_URL = '/functions/v1/app/api/catalog';
+
+function sharedHarness(opts = {}) {
+  const calls = [];
+  let state = opts.membership ?? 'none';
+  let rejectAdds = opts.rejectAdds === true;
+  let tracksDeleted = 0;
+  globalThis.window.location = { hostname: 'tbt-mastering-bot.vercel.app' };
+  globalThis.window.TBT_CATALOG_ENDPOINT = CATALOG_URL;
+  globalThis.window.TBT_NETWORK_ENDPOINT = NETWORK_URL;
+  globalThis.fetch = async (url, init) => {
+    const method = init?.method ?? 'GET';
+    const body = init?.body ? JSON.parse(init.body) : null;
+    calls.push({ url, method, body });
+    if (method === 'POST' && url === `${NETWORK_URL}/join`) {
+      state = 'in';
+      return { ok: true, status: 200, json: async () => ({ ok: true, state: 'in', decided_at: new Date().toISOString() }) };
+    }
+    if (method === 'POST' && url === `${NETWORK_URL}/leave`) {
+      state = 'out';
+      return { ok: true, status: 200, json: async () => ({ ok: true, state: 'out', tracks_deleted: tracksDeleted }) };
+    }
+    if (method === 'POST' && url === CATALOG_URL) {
+      if (state !== 'in' || rejectAdds) {
+        return { ok: false, status: 403, json: async () => ({ ok: false, error: 'consent_required' }) };
+      }
+      return {
+        ok: true,
+        status: 201,
+        json: async () => ({
+          ok: true,
+          track: {
+            id: '01a27399-0000-7000-8000-000000000000',
+            title: body.title,
+            artist: body.artist,
+            preset: body.preset,
+            tone: body.tone,
+            links: body.links,
+            stats: body.stats,
+            created_at: new Date().toISOString(),
+            mine: true,
+          },
+        }),
+      };
+    }
+    if (method === 'GET' && url.startsWith(NETWORK_URL)) {
+      return { ok: true, status: 200, json: async () => ({ ok: true, state, decided_at: null, tracks: 0 }) };
+    }
+    return { ok: true, status: 200, json: async () => ({ ok: true, count: 0, tracks: [] }) };
+  };
+  return {
+    calls,
+    settle: () => new Promise((resolve) => setTimeout(resolve, 0)),
+    memberState: () => state,
+    posted: () => calls.filter((call) => call.method === 'POST').map((call) => call.url),
+    stopRejecting: () => { rejectAdds = false; },
+    deletedTracks: (count) => { tracksDeleted = count; },
+  };
+}
+
+function startShared(opts) {
+  mem.clear();
+  ids.get('catalogList').replaceChildren();
+  fillArtist('', '', '');
+  ids.get('catalogSearch').value = '';
+  ids.get('catalogSearch').listeners.input();
+  events = [];
+  const srv = sharedHarness(opts);
+  catalog.initCatalog({ track: (kind, fields) => events.push([kind, fields]) });
+  return srv;
+}
+
+function backToLocal() {
+  globalThis.window.TBT_CATALOG_ENDPOINT = undefined;
+  globalThis.window.TBT_NETWORK_ENDPOINT = undefined;
+  globalThis.window.location = { hostname: '127.0.0.1' };
+}
+
+test('quien no ha decidido recibe la pregunta y no se envia nada', async () => {
+  const srv = startShared({ membership: 'none' });
+  await srv.settle();
+  assert.equal(ids.get('catalogJoin').hidden, false, 'la pregunta debe verse');
+  assert.match(ids.get('catalogJoinText').textContent, /¿Quieres pertenecer\?/);
+  assert.equal(ids.get('catalogMember').hidden, true);
+  ready();
+  fillArtist('Mr. Pablunt', 'https://open.spotify.com/artist/abc', '');
+  await ids.get('catalogToggle').click();
+  await srv.settle();
+  assert.deepEqual(srv.posted(), []);
+  assert.equal(catalog.localCatalog().length, 0);
+  assert.equal(ids.get('catalogJoin').hidden, false);
+  assert.match(ids.get('catalogJoinText').textContent, /Nocturno 808\.wav/);
+  assert.match(ids.get('catalogNote').textContent, /más abajo/);
+});
+
+test('aceptar une a la red y publica la cancion pendiente en el mismo click', async () => {
+  const srv = startShared({ membership: 'none' });
+  await srv.settle();
+  ready();
+  fillArtist('Mr. Pablunt', 'https://open.spotify.com/artist/abc', '');
+  await ids.get('catalogToggle').click();
+  await ids.get('catalogJoinYes').click();
+  await srv.settle();
+  assert.equal(srv.memberState(), 'in');
+  assert.deepEqual(srv.posted(), [`${NETWORK_URL}/join`, CATALOG_URL]);
+  assert.equal(srv.calls.find((call) => call.url.endsWith('/join')).body.source, 'deliver');
+  assert.equal(ids.get('catalogJoin').hidden, true);
+  assert.equal(ids.get('catalogLeave').hidden, false);
+  assert.equal(ids.get('catalogJoinAsk').hidden, true);
+  assert.equal(ids.get('catalogList').children.length, 1);
+  assert.deepEqual(events.map((row) => row[0]), ['network_join', 'catalog_add']);
+  assert.equal(events[0][1].data.source, 'deliver');
+});
+
+test('negarse se recuerda, no publica y deja la puerta abierta', async () => {
+  const srv = startShared({ membership: 'none' });
+  await srv.settle();
+  ready();
+  await ids.get('catalogToggle').click();
+  await ids.get('catalogJoinNo').click();
+  await srv.settle();
+  assert.deepEqual(srv.posted(), [`${NETWORK_URL}/leave`]);
+  assert.equal(srv.memberState(), 'out');
+  assert.equal(ids.get('catalogJoin').hidden, true);
+  assert.equal(ids.get('catalogMember').hidden, false);
+  assert.equal(ids.get('catalogJoinAsk').hidden, false);
+  assert.equal(ids.get('catalogLeave').hidden, true);
+  assert.match(ids.get('catalogHint').textContent, /no publicamos nada/);
+  assert.equal(JSON.parse(mem.get('tbt.network.membership.v1')).state, 'out');
+  assert.deepEqual(events.map((row) => row[0]), []);
+});
+
+test('un miembro que se nego puede unirse desde la seccion sin volver a preguntar', async () => {
+  const srv = startShared({ membership: 'out' });
+  await srv.settle();
+  assert.equal(ids.get('catalogJoin').hidden, true);
+  assert.equal(ids.get('catalogMember').hidden, false);
+  assert.equal(ids.get('catalogJoinAsk').hidden, false);
+  await ids.get('catalogJoinAsk').click();
+  await srv.settle();
+  assert.deepEqual(srv.posted(), [`${NETWORK_URL}/join`]);
+  assert.equal(srv.calls.find((call) => call.url.endsWith('/join')).body.source, 'section');
+  assert.equal(ids.get('catalogLeave').hidden, false);
+  assert.match(ids.get('catalogHint').textContent, /Ya estás en la red/);
+  assert.deepEqual(events.map((row) => row[0]), ['network_join']);
+});
+
+test('salir de la red borra las canciones propias de la lista', async () => {
+  const srv = startShared({ membership: 'in' });
+  await srv.settle();
+  ready();
+  await ids.get('catalogToggle').click();
+  await srv.settle();
+  assert.equal(ids.get('catalogList').children.length, 1);
+  srv.deletedTracks(1);
+  await ids.get('catalogLeave').click();
+  await srv.settle();
+  assert.deepEqual(srv.posted(), [CATALOG_URL, `${NETWORK_URL}/leave`]);
+  assert.equal(ids.get('catalogList').children.length, 0);
+  assert.equal(ids.get('catalogLeave').hidden, true);
+  assert.equal(ids.get('catalogJoinAsk').hidden, false);
+  assert.match(ids.get('catalogHint').textContent, /se borraron 1 canción/);
+  assert.deepEqual(events.map((row) => row[0]), ['catalog_add', 'network_leave']);
+  assert.equal(events[1][1].data.tracks, 1);
+});
+
+test('un rechazo del servidor reabre la pregunta y aceptar publica despues', async () => {
+  const srv = startShared({ membership: 'in', rejectAdds: true });
+  await srv.settle();
+  ready();
+  await ids.get('catalogToggle').click();
+  await srv.settle();
+  assert.deepEqual(srv.posted(), [CATALOG_URL]);
+  assert.equal(ids.get('catalogJoin').hidden, false);
+  srv.stopRejecting();
+  await ids.get('catalogToggle').click();
+  await ids.get('catalogJoinYes').click();
+  await srv.settle();
+  assert.deepEqual(srv.posted(), [CATALOG_URL, `${NETWORK_URL}/join`, CATALOG_URL]);
+  assert.equal(ids.get('catalogJoin').hidden, true);
+  assert.equal(ids.get('catalogList').children.length, 1);
+});
+
+test('la copia local no pregunta: no hay red publica que aceptar', async () => {
+  backToLocal();
+  resetUI();
+  assert.equal(ids.get('catalogJoin').hidden, true);
+  assert.equal(ids.get('catalogMember').hidden, true);
+  await ids.get('catalogToggle').click();
+  assert.equal(catalog.localCatalog().length, 1);
+  assert.equal(ids.get('catalogList').children.length, 1);
 });

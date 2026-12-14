@@ -3,6 +3,7 @@ import { state } from './state.js';
 
 export const CATALOG_KEY = 'tbt.catalog.v1';
 const PROFILE_KEY = 'tbt.artist.profile.v1';
+const MEMBER_KEY = 'tbt.network.membership.v1';
 export const TITLE_MAX = 90;
 export const ARTIST_MAX = 60;
 export const LINK_MAX = 200;
@@ -53,6 +54,13 @@ function endpoint() {
   const host = window.location?.hostname ?? '';
   if (host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '[::1]') return null;
   return url;
+}
+
+// La red vive junto al catalogo: sin ruta de red no hay nada que aceptar (copia vendida).
+function networkEndpoint() {
+  if (!endpoint()) return null;
+  const url = typeof window !== 'undefined' ? window.TBT_NETWORK_ENDPOINT : null;
+  return typeof url === 'string' && url ? url : null;
 }
 
 // Mismo identificador anonimo que la bitacora de uso: asi «Borrar mis datos» también lo limpia.
@@ -238,6 +246,36 @@ let rows = [];
 let busy = false;
 let query = '';
 let onEvent = () => {};
+// 'in' = acepta aparecer; 'out' = se nego; 'none' = todavia no responde.
+// Sin servidor no hay red publica, asi que la copia vendida nunca pregunta.
+let membership = 'in';
+let asking = false;
+let pending = null;
+
+const JOIN_TEXT = 'La red es pública: la ve cualquiera que entre a la app, en cualquier país. '
+  + 'Ahí quedan tu nombre de artista, el título de la canción, las medidas del master y tus enlaces de Spotify y YouTube. '
+  + 'El audio nunca sale de tu navegador. Puedes salirte cuando quieras y se borra lo tuyo. '
+  + '¿Quieres pertenecer?';
+
+async function postJson(url, payload) {
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const data = await response.json().catch(() => null);
+  return { ok: response.ok, status: response.status, data };
+}
+
+function rememberMembership(state) {
+  writeJson(MEMBER_KEY, { state, decided_at: new Date().toISOString() });
+}
+
+function recallMembership() {
+  const raw = readJson(MEMBER_KEY, null);
+  const state = raw?.state;
+  return state === 'in' || state === 'out' ? state : 'none';
+}
 
 function isMine(key) {
   return rows.some((row) => row.key === key);
@@ -403,6 +441,134 @@ async function load() {
   paint();
 }
 
+// El estado de la membresía lo manda el servidor: el navegador solo lo refleja.
+function paintMembership() {
+  const card = $('catalogJoin');
+  const bar = $('catalogMember');
+  const shared = !!networkEndpoint();
+  const showCard = shared && asking;
+  if (card) card.hidden = !showCard;
+  if (showCard) {
+    const text = $('catalogJoinText');
+    if (text) {
+      text.textContent = pending
+        ? `Para publicar «${pending.title}» primero tienes que decir si quieres aparecer. ${JOIN_TEXT}`
+        : JOIN_TEXT;
+    }
+    $('catalogJoinYes')?.focus?.();
+    $('catalogJoin')?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+  }
+  if (bar) {
+    bar.hidden = !shared || showCard;
+    const ask = $('catalogJoinAsk');
+    if (ask) ask.hidden = membership !== 'out';
+    const off = $('catalogLeave');
+    if (off) off.hidden = membership !== 'in';
+  }
+}
+
+function askJoin() {
+  if (!networkEndpoint()) return;
+  asking = true;
+  paintMembership();
+}
+
+async function syncMembership() {
+  const url = networkEndpoint();
+  if (!url) {
+    membership = 'in';
+    asking = false;
+    paintMembership();
+    return;
+  }
+  const cached = recallMembership();
+  if (cached !== 'none') membership = cached;
+  try {
+    const response = await fetch(`${url}?visitor_id=${encodeURIComponent(visitorId())}`);
+    const data = await response.json().catch(() => null);
+    if (!response.ok || data?.ok !== true) throw new Error();
+    if (data.state === 'in' || data.state === 'out' || data.state === 'none') membership = data.state;
+  } catch {
+    /* sin respuesta manda lo que recuerda el equipo; el servidor sigue filtrando */
+  }
+  asking = membership === 'none';
+  paintMembership();
+}
+
+async function acceptJoin() {
+  if (busy) return;
+  const url = networkEndpoint();
+  const source = pending ? 'deliver' : 'section';
+  busy = true;
+  try {
+    if (url) {
+      const sent = await postJson(`${url}/join`, { visitor_id: visitorId(), source }).catch(() => null);
+      if (!sent?.ok) {
+        message('No se pudo confirmar tu pertenencia: revisa tu conexión.');
+        return;
+      }
+    }
+    membership = 'in';
+    asking = false;
+    rememberMembership('in');
+    onEvent('network_join', { data: { source, tracks: pending ? 1 : 0 } });
+    const entry = pending;
+    pending = null;
+    paintMembership();
+    if (entry) {
+      await put(entry);
+    } else {
+      message('Ya estás en la red de artistas.');
+    }
+  } finally {
+    busy = false;
+    syncToggle();
+  }
+}
+
+async function declineJoin() {
+  const url = networkEndpoint();
+  pending = null;
+  asking = false;
+  membership = 'out';
+  rememberMembership('out');
+  if (url) await postJson(`${url}/leave`, { visitor_id: visitorId() }).catch(() => null);
+  paintMembership();
+  message('Sin tu aceptación no publicamos nada: tu master se entrega igual.');
+  syncToggle();
+}
+
+async function leaveNetwork() {
+  if (busy) return;
+  const url = networkEndpoint();
+  busy = true;
+  try {
+    let gone = rows.filter((row) => row.mine).length;
+    if (url) {
+      const sent = await postJson(`${url}/leave`, { visitor_id: visitorId() }).catch(() => null);
+      if (!sent?.ok) {
+        message('No se pudo salir de la red: revisa tu conexión.');
+        return;
+      }
+      if (typeof sent.data?.tracks_deleted === 'number') gone = sent.data.tracks_deleted;
+    }
+    membership = 'out';
+    asking = false;
+    pending = null;
+    rememberMembership('out');
+    rows = rows.filter((row) => !row.mine);
+    onEvent('network_leave', { data: { tracks: gone } });
+    paint();
+    paintMembership();
+    message(gone
+      ? `Saliste de la red: se borraron ${gone} ${gone === 1 ? 'canción' : 'canciones'} tuyas.`
+      : 'Saliste de la red: no apareces en la lista.');
+  } finally {
+    busy = false;
+    syncToggle();
+  }
+}
+
 function mineRow(key) {
   return rows.find((row) => row.key === key);
 }
@@ -433,6 +599,13 @@ async function put(entry) {
     const data = await response.json().catch(() => null);
     if (!response.ok || !data?.track) {
       const code = data?.error;
+      if (code === 'consent_required' || response.status === 403) {
+        membership = 'none';
+        pending = entry;
+        asking = true;
+        paintMembership();
+        return false;
+      }
       message(code === 'invalid_link'
         ? 'Ese enlace no vale: solo Spotify (open.spotify.com) o YouTube (youtube.com, youtu.be).'
         : code === 'invalid_artist'
@@ -500,13 +673,17 @@ function syncToggle() {
   button.classList.toggle('active', inside);
   button.textContent = inside ? 'En la red · quitar' : 'Añadir a la red de artistas';
   const note = $('catalogNote');
-  if (note) {
-    note.textContent = formBroken()
-      ? 'El enlace debe empezar por https://open.spotify.com o https://youtube.com / https://youtu.be.'
-      : entry && !inside
-        ? 'Se publica tu artista, el título y las medidas reales, con tus enlaces de Spotify y YouTube si los pones. Nunca el audio.'
-        : '';
-  }
+  if (!note) return;
+  const needsConsent = !!networkEndpoint() && membership !== 'in';
+  note.textContent = formBroken()
+    ? 'El enlace debe empezar por https://open.spotify.com o https://youtube.com / https://youtu.be.'
+    : asking
+      ? 'Tienes que decir si quieres aparecer: la pregunta está en la sección «Red de artistas», más abajo.'
+      : entry && !inside && needsConsent
+        ? 'La red es pública y global: al añadir te preguntará si quieres pertenecer.'
+        : entry && !inside
+          ? 'Se publica tu artista, el título y las medidas reales, con tus enlaces de Spotify y YouTube si los pones. Nunca el audio.'
+          : '';
 }
 
 export function syncCatalogUi() {
@@ -516,20 +693,33 @@ export function syncCatalogUi() {
 async function toggle() {
   const entry = currentEntry();
   if (!entry || busy || formBroken()) return;
+  if (isMine(entry.key)) {
+    busy = true;
+    syncToggle();
+    try {
+      await takeOut(entry);
+      message('Quité esta canción de la red.');
+    } finally {
+      busy = false;
+      syncToggle();
+    }
+    return;
+  }
+  if (networkEndpoint() && membership !== 'in') {
+    pending = entry;
+    askJoin();
+    syncToggle();
+    return;
+  }
   busy = true;
   syncToggle();
   try {
-    if (isMine(entry.key)) {
-      await takeOut(entry);
-      message('Quité esta canción de la red.');
-    } else {
-      const ok = await put(entry);
-      if (ok) {
-        rememberProfile(formProfile());
-        message(entry.artist
-          ? `${entry.title} ya está en la red como ${entry.artist}.`
-          : 'La canción ya está en el catálogo.');
-      }
+    const ok = await put(entry);
+    if (ok) {
+      rememberProfile(formProfile());
+      message(entry.artist
+        ? `${entry.title} ya está en la red como ${entry.artist}.`
+        : 'La canción ya está en el catálogo.');
     }
   } finally {
     busy = false;
@@ -554,6 +744,10 @@ export function initCatalog(options = {}) {
   labelSections();
   prefillProfile();
   $('catalogToggle')?.addEventListener('click', toggle);
+  $('catalogJoinYes')?.addEventListener('click', acceptJoin);
+  $('catalogJoinNo')?.addEventListener('click', declineJoin);
+  $('catalogJoinAsk')?.addEventListener('click', acceptJoin);
+  $('catalogLeave')?.addEventListener('click', leaveNetwork);
   const search = $('catalogSearch');
   if (search) {
     search.addEventListener('input', () => {
@@ -562,5 +756,6 @@ export function initCatalog(options = {}) {
     });
   }
   load();
+  syncMembership();
   syncToggle();
 }

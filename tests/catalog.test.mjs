@@ -134,6 +134,13 @@ test('fmtDate usa unidades cortas', () => {
 });
 
 const serverSrc = await readFile(new URL('../../site/functions/routes.mjs', import.meta.url), 'utf8');
+const telemetrySrc = await readFile(new URL('../js/app/telemetry.js', import.meta.url), 'utf8');
+
+test('borrar mis datos tambien olvida la decision de pertenecer', () => {
+  assert.match(telemetrySrc, /const MEMBER_KEY = 'tbt\.network\.membership\.v1'/);
+  const block = telemetrySrc.match(/export async function deleteMyData\(\) \{[\s\S]*?\n\}/)[0];
+  assert.match(block, /writeJson\(MEMBER_KEY, null\)/);
+});
 
 test('el cliente manda exactamente lo que el servidor acepta', () => {
   assert.equal(TITLE_MAX, Number(serverSrc.match(/const TRACK_TITLE_MAX = (\d+)/)[1]));
@@ -152,6 +159,25 @@ test('los eventos del catalogo estan registrados en el servidor', () => {
   const kinds = serverSrc.match(/const EVENT_KINDS = new Set\(\[([\s\S]*?)\]\);/)[1];
   assert.match(kinds, /'catalog_add'/);
   assert.match(kinds, /'catalog_remove'/);
+  assert.match(kinds, /'network_join'/);
+  assert.match(kinds, /'network_leave'/);
+});
+
+test('el servidor exige pertenecer antes de publicar en la red', () => {
+  assert.match(serverSrc, /const MEMBER_SOURCES = new Set\(\[([^\]]*)\]\);/);
+  const sources = serverSrc.match(/const MEMBER_SOURCES = new Set\(\[([^\]]*)\]\);/)[1];
+  assert.deepEqual([...sources.matchAll(/'([a-z_]+)'/g)].map((found) => found[1]).sort(), ['deliver', 'section']);
+  assert.match(serverSrc, /if \(!member \|\| member\.state !== 'in'\) fail\('consent_required', 403\)/);
+  assert.match(serverSrc, /path === '\/api\/network' && request\.method === 'GET'/);
+  assert.match(serverSrc, /path === '\/api\/network\/join' && request\.method === 'POST'/);
+  assert.match(serverSrc, /path === '\/api\/network\/leave' && request\.method === 'POST'/);
+});
+
+test('salir de la red y borrar mis datos purgan la membresia', () => {
+  assert.match(serverSrc, /db\.from\('site_members'\)\.delete\(\)\.eq\('visitor_id', body\.visitor_id\)/);
+  assert.match(serverSrc, /members_deleted: members\?\.length \?\? 0/);
+  assert.match(serverSrc, /await setMember\(body\.visitor_id, 'out', 'section'\)/);
+  assert.match(serverSrc, /ok: true, state: 'out', tracks_deleted/);
 });
 
 test('cleanArtist aplana el nombre y respeta el limite del servidor', () => {

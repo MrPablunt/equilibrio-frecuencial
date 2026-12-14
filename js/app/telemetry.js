@@ -7,6 +7,9 @@ import { setNotice } from './ui.js';
 const CONSENT_KEY = 'tbt.usage.consent.v1';
 const LOG_KEY = 'tbt.usage.log.v1';
 const VISITOR_KEY = 'tbt.visitor.v1';
+// La cache de membresia vive en catalog.js: se repite la clave, no se importa el modulo,
+// para no atar los dos en el bundle de un solo archivo.
+const MEMBER_KEY = 'tbt.network.membership.v1';
 const MAX_LOG = 400;
 const MAX_QUEUE = 100;
 const BATCH_LIMIT = 20;
@@ -230,6 +233,7 @@ export async function deleteMyData() {
   }
   writeJson(VISITOR_KEY, null);
   writeJson(CONSENT_KEY, false);
+  writeJson(MEMBER_KEY, null);
   renderStatus();
   setNotice('Se borraron tus datos locales y los enviados al sitio.');
 }

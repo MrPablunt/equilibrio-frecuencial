@@ -828,6 +828,21 @@ main {
 .catalog-link-spotify { color: #1DB954; }
 .catalog-link-youtube { color: #FF4B3E; }
 
+.catalog-join {
+  display: grid;
+  gap: 10px;
+  margin: 2px 0 12px;
+  padding: 13px 15px;
+  border: 1px solid var(--accent-line);
+  border-left: 3px solid var(--accent);
+  border-radius: calc(var(--radius) - 3px);
+  background: var(--accent-soft);
+}
+.catalog-join-text { max-width: 70ch; margin: 0; font-size: 13.5px; line-height: 1.55; }
+.catalog-join-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.catalog-join-actions .control { min-height: 38px; }
+.catalog-member { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 10px; }
+
 @media (max-width: 620px) {
   .catalog-nums { margin-left: 0; }
   .catalog-head { align-items: flex-start; }

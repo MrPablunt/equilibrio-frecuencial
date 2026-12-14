@@ -159,9 +159,12 @@ function stripPublicLinks(html) {
   out = out.replace(/\s*<script>window\.TBT_[A-Z_]+ENDPOINT[\s\S]*?<\/script>/, '');
   // El muro de comentarios tambien queda fuera: sin servidor no hay nada que listar.
   out = out.replace(/\s*<div class="support-comments"[\s\S]*?<\/div>\s*<\/section>/, '\n      </section>');
+  // La pregunta de pertenecer a la red tampoco: la copia vendida no tiene red publica.
+  out = out.replace(/\s*<div class="catalog-join"[\s\S]*?<div class="catalog-list"/, '\n        <div class="catalog-list"');
   if (out.includes('TBT_USAGE_ENDPOINT') || out.includes('TBT_COMMENTS_ENDPOINT')
-    || out.includes('TBT_CATALOG_ENDPOINT')
-    || out.includes('/functions/v1/app') || out.includes('commentsBlock')) {
+    || out.includes('TBT_CATALOG_ENDPOINT') || out.includes('TBT_NETWORK_ENDPOINT')
+    || out.includes('/functions/v1/app') || out.includes('commentsBlock')
+    || out.includes('catalogJoin')) {
     throw new Error('El paquete comercial no puede incluir endpoints del sitio');
   }
   return out;
@@ -208,7 +211,7 @@ const workerBundle = await bundleJs('dsp/worker.js', { prune: true });
 // Lo que se quita del HTML son las asignaciones de rutas; el codigo inerte puede
 // leer la variable, pero en la copia vendida nunca encuentra con que llenarla.
 for (const [name, code] of [['app', bundle], ['worker', workerBundle]]) {
-  if (code.includes('/functions/v1') || /window\.TBT_(USAGE|COMMENTS|CATALOG)_ENDPOINT\s*=[^=]/.test(code)) {
+  if (code.includes('/functions/v1') || /window\.TBT_(USAGE|COMMENTS|CATALOG|NETWORK)_ENDPOINT\s*=[^=]/.test(code)) {
     throw new Error(`El bundle ${name} del paquete vendido incluye rutas de red`);
   }
 }

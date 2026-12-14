@@ -260,6 +260,17 @@
           </div>
           <input id="catalogSearch" class="field catalog-search" type="search" maxlength="60" placeholder="Buscar artista o canción" aria-label="Buscar en el catálogo">
         </div>
+        <div class="catalog-join" id="catalogJoin" hidden>
+          <p class="catalog-join-text" id="catalogJoinText">La red es pública: la ve cualquiera que entre a la app, en cualquier país. Ahí quedan tu nombre de artista, el título de la canción, las medidas del master y tus enlaces de Spotify y YouTube. El audio nunca sale de tu navegador. Puedes salirte cuando quieras y se borra lo tuyo. ¿Quieres pertenecer?</p>
+          <div class="catalog-join-actions">
+            <button id="catalogJoinYes" class="control control-primary" type="button">Sí, quiero aparecer</button>
+            <button id="catalogJoinNo" class="link-btn" type="button">No, gracias</button>
+          </div>
+        </div>
+        <div class="catalog-member" id="catalogMember" hidden>
+          <button id="catalogJoinAsk" class="link-btn" type="button" hidden>Unirme a la red de artistas</button>
+          <button id="catalogLeave" class="link-btn" type="button" hidden>Salir de la red y borrar mis canciones</button>
+        </div>
         <div class="catalog-list" id="catalogList"></div>
         <p class="tiny" id="catalogEmpty" hidden>Aún no hay canciones: la tuya puede abrir el catálogo.</p>
       </section>
@@ -324,7 +335,7 @@
     </details>
   </footer>
 
-  <script>window.TBT_USAGE_ENDPOINT = '/functions/v1/app/api/usage';window.TBT_COMMENTS_ENDPOINT = '/functions/v1/app/api/comments';window.TBT_CATALOG_ENDPOINT = '/functions/v1/app/api/catalog';</script>
+  <script>window.TBT_USAGE_ENDPOINT = '/functions/v1/app/api/usage';window.TBT_COMMENTS_ENDPOINT = '/functions/v1/app/api/comments';window.TBT_CATALOG_ENDPOINT = '/functions/v1/app/api/catalog';window.TBT_NETWORK_ENDPOINT = '/functions/v1/app/api/network';</script>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>
