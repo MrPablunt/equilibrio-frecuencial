@@ -930,11 +930,28 @@ function formBroken() {
   return brokenLink(fieldValue('catalogSpotify')) || brokenLink(fieldValue('catalogYoutube'));
 }
 
+function openDialog() {
+  const node = $('catalogDialog');
+  if (!node) return;
+  node.showModal?.();
+  syncToggle();
+  if (!fieldValue('catalogArtist')) $('catalogArtist')?.focus?.();
+}
+
+function closeDialog() {
+  const node = $('catalogDialog');
+  if (!node) return;
+  node.close?.();
+}
+
 function syncToggle() {
+  const entry = currentEntry();
+  const ready = !!entry && !state.busy && !busy;
+  const open = $('catalogOpen');
+  if (open) open.disabled = !ready;
   const button = $('catalogToggle');
   if (!button) return;
-  const entry = currentEntry();
-  const enabled = !!entry && !state.busy && !busy && !formBroken();
+  const enabled = ready && !formBroken();
   button.disabled = !enabled;
   const inside = !!entry && isMine(entry.key);
   button.setAttribute('aria-pressed', inside ? 'true' : 'false');
@@ -967,6 +984,7 @@ async function toggle() {
     try {
       await takeOut(entry);
       message('Quité esta canción de la sala de escucha.');
+      closeDialog();
     } finally {
       busy = false;
       syncToggle();
@@ -975,6 +993,8 @@ async function toggle() {
   }
   if (networkEndpoint() && membership !== 'in') {
     pending = entry;
+    // La pregunta de pertenencia vive en la seccion: se cierra la ventana para que se vea.
+    closeDialog();
     askJoin();
     syncToggle();
     return;
@@ -988,6 +1008,7 @@ async function toggle() {
       message(added.ab
         ? `${entry.title} en la sala de escucha con su A/B de ${added.ab.seconds} s.`
         : `${entry.title} ya está en la lista con sus medidas.`);
+      closeDialog();
     }
   } finally {
     busy = false;
@@ -1011,6 +1032,8 @@ export function initCatalog(options = {}) {
   if (typeof options.track === 'function') onEvent = options.track;
   labelSections();
   prefillProfile();
+  $('catalogOpen')?.addEventListener('click', openDialog);
+  $('catalogDialogClose')?.addEventListener('click', closeDialog);
   $('catalogToggle')?.addEventListener('click', toggle);
   $('catalogJoinYes')?.addEventListener('click', acceptJoin);
   $('catalogJoinNo')?.addEventListener('click', declineJoin);

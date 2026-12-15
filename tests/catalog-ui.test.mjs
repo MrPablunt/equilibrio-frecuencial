@@ -50,9 +50,16 @@ for (const id of [
   'catalogArtist', 'catalogSpotify', 'catalogYoutube',
   'catalogJoin', 'catalogJoinText', 'catalogJoinYes', 'catalogJoinNo',
   'catalogMember', 'catalogJoinAsk', 'catalogLeave',
+  'catalogDialog', 'catalogDialogClose', 'catalogOpen',
 ]) {
   host(id);
 }
+
+// El dialog nativo no existe en este DOM falso: se le dan solo los dos metodos que usa catalog.js.
+const dialogNode = ids.get('catalogDialog');
+dialogNode.open = false;
+dialogNode.showModal = function showModal() { this.open = true; };
+dialogNode.close = function close() { this.open = false; };
 
 const mem = new Map();
 globalThis.document = {
@@ -111,9 +118,11 @@ function fillArtist(artist, spotify, youtube) {
 
 function resetUI() {
   mem.clear();
+  events = [];
   ids.get('catalogList').replaceChildren();
   fillArtist('', '', '');
   ids.get('catalogSearch').value = '';
+  dialogNode.open = false;
   catalog.initCatalog({ track: (kind, fields) => events.push([kind, fields]) });
   ready();
 }
@@ -137,6 +146,29 @@ test('el boton de entrega se activa solo cuando hay master', () => {
   assert.equal(ids.get('catalogToggle').textContent, 'Publicar con A/B en la sala');
   assert.match(ids.get('catalogNote').textContent, /fragmento de 10 s del original y del master/);
   assert.match(ids.get('catalogNote').textContent, /La canción completa no sale de tu equipo/);
+});
+
+test('el boton de añadir abre la ventana emergente y se cierra con Cerrar', async () => {
+  resetUI();
+  assert.equal(ids.get('catalogOpen').disabled, false);
+  await ids.get('catalogOpen').click();
+  assert.equal(dialogNode.open, true);
+  await ids.get('catalogDialogClose').click();
+  assert.equal(dialogNode.open, false);
+  state.processed = null;
+  catalog.syncCatalogUi();
+  assert.equal(ids.get('catalogOpen').disabled, true);
+  ready();
+});
+
+test('la ventana emergente se cierra cuando la cancion entra en la sala', async () => {
+  resetUI();
+  fillArtist('Mr. Pablunt', '', '');
+  await ids.get('catalogOpen').click();
+  assert.equal(dialogNode.open, true);
+  await ids.get('catalogToggle').click();
+  assert.equal(dialogNode.open, false);
+  assert.equal(catalog.localCatalog().length, 1);
 });
 
 test('anadir mete la cancion en la lista y en el almacenamiento', async () => {
