@@ -963,11 +963,17 @@ main {
   border-radius: calc(var(--radius) - 3px);
   background: var(--panel-2);
 }
-.comment-head { display: flex; gap: 8px; align-items: baseline; padding-right: 54px; }
+.comment-head { display: flex; gap: 8px; align-items: baseline; padding-right: 84px; }
 .comment-author { font-size: 13px; font-weight: 700; color: var(--ink); }
 .comment-when { font: 400 11px/1 var(--font-mono); color: var(--dim); }
 .comment-body { margin: 4px 0 0; font-size: 14px; line-height: 1.55; color: var(--muted); overflow-wrap: anywhere; }
-.comment-remove { position: absolute; top: 9px; right: 11px; padding: 0; font-size: 11px; color: var(--dim); }
+.comment-actions { position: absolute; top: 9px; right: 11px; display: flex; gap: 12px; }
+.comment-actions .link-btn { padding: 0; font-size: 11px; color: var(--dim); }
+.comment-edit-row { display: grid; gap: 8px; margin-top: 6px; }
+.comment-edit { width: 100%; resize: vertical; min-height: 44px; }
+.comment-edit-actions { display: flex; justify-content: flex-end; align-items: center; gap: 12px; }
+.comment-edit-actions .control { flex: none; text-decoration: none; }
+.comment-edit-actions .link-btn { padding: 0; font-size: 12px; color: var(--dim); }
 
 @media (max-width: 560px) {
   .comment-line { flex-direction: column; }
