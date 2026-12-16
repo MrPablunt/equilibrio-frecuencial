@@ -7,6 +7,7 @@ import { resetLivePipeline, setLiveSpectrum, updateLivePipeline } from './livesc
 import { masterTracks } from './engine.js';
 import { stopPlayback } from './playback.js';
 import { track } from './telemetry.js';
+import { suggestAfterMaster } from './catalog.js';
 
 export async function choosePreset(id) {
   if (state.busy || !state.tracks.length || !dsp.PRESETS[id]) return;
@@ -121,6 +122,8 @@ export async function processTracks() {
       },
     });
     setNotice('');
+    // La tanda que el usuario abandonó con otra corrida no merece su ventana de sugerencia.
+    if (runId === state.runId) suggestAfterMaster();
   } catch (error) {
     track('error', { error_kind: 'process' });
     console.error(error);

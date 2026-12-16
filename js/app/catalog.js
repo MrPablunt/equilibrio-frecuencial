@@ -5,6 +5,9 @@ import { AB_SECONDS, captureAb } from './abclip.js';
 export const CATALOG_KEY = 'tbt.catalog.v1';
 const PROFILE_KEY = 'tbt.artist.profile.v1';
 const MEMBER_KEY = 'tbt.network.membership.v1';
+const NUDGE_KEY = 'tbt.catalog.nudge.v1';
+// Dos «Ahora no» seguidos y la sugerencia se calla: un master por tanda no puede ser un regaño.
+const NUDGE_QUIET = 2;
 export const TITLE_MAX = 90;
 export const ARTIST_MAX = 60;
 export const LINK_MAX = 200;
@@ -930,12 +933,79 @@ function formBroken() {
   return brokenLink(fieldValue('catalogSpotify')) || brokenLink(fieldValue('catalogYoutube'));
 }
 
+function dismissals() {
+  const raw = readJson(NUDGE_KEY, null);
+  const value = Number(raw?.dismissals);
+  return Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+}
+
+function writeDismissals(value) {
+  writeJson(NUDGE_KEY, { dismissals: value, at: new Date().toISOString() });
+}
+
+// Nombres sin extension: en la ficha del catalogo se leen como canciones, no como archivos.
+function chipLabel(title) {
+  return title.replace(/\.(wav|aiff?|flac|mp3|m4a|ogg)$/i, '');
+}
+
+function batchTitles() {
+  const entries = state.batch?.entries?.length ? state.batch.entries : (state.track ? [state.track] : []);
+  const out = [];
+  for (const item of entries) {
+    const title = cleanTitle(item?.track?.name ?? item?.name);
+    if (title && !out.includes(title)) out.push(title);
+  }
+  return out;
+}
+
+function paintNudge(titles) {
+  const body = $('catalogNudgeBody');
+  if (body) {
+    const which = titles.length > 1 ? `tu lista de ${titles.length} pistas` : `«${titles[0] ?? 'tu master'}»`;
+    body.textContent = endpoint()
+      ? 'Master terminado. Agrega ' + which + ' a la sala de escucha de The Blunt Tapes con tu nombre de artista, '
+        + 'el preset y tus enlaces de Spotify y YouTube: cada ficha lleva ' + AB_SECONDS
+        + ' s del original y del master para que se escuche el antes y el después, y la canción completa nunca sale de tu equipo.'
+      : 'Master terminado. Guarda ' + which + ' en tu catálogo con tu nombre de artista y tus enlaces de Spotify '
+        + 'y YouTube. La lista se queda en este equipo: nada de tu audio sale del navegador.';
+  }
+  const list = $('catalogNudgeList');
+  if (!list) return;
+  const shown = titles.slice(0, 3).map((title) => {
+    const chip = document.createElement('span');
+    chip.className = 'nudge-chip';
+    chip.textContent = chipLabel(title);
+    return chip;
+  });
+  if (titles.length > shown.length) {
+    const more = document.createElement('span');
+    more.className = 'nudge-chip nudge-more';
+    more.textContent = `+${titles.length - shown.length}`;
+    shown.push(more);
+  }
+  list.replaceChildren(...shown);
+  list.hidden = !shown.length;
+}
+
 function openDialog() {
   const node = $('catalogDialog');
   if (!node) return;
+  paintNudge(batchTitles());
   node.showModal?.();
   syncToggle();
   if (!fieldValue('catalogArtist')) $('catalogArtist')?.focus?.();
+}
+
+// La ventana sale sola al entregar el master, pero no insiste: dos «Ahora no» la callan
+// y volver a publicar le quita el castigo.
+export function suggestAfterMaster() {
+  if (!endpoint() || state.busy || !state.processed) return false;
+  const entry = currentEntry();
+  if (!entry || isMine(entry.key)) return false;
+  if (dismissals() >= NUDGE_QUIET) return false;
+  openDialog();
+  onEvent('catalog_nudge', { data: { tracks: batchTitles().length } });
+  return true;
 }
 
 function closeDialog() {
@@ -1005,6 +1075,7 @@ async function toggle() {
     const added = await publish(entry);
     if (added) {
       rememberProfile(formProfile());
+      writeDismissals(0);
       message(added.ab
         ? `${entry.title} en la sala de escucha con su A/B de ${added.ab.seconds} s.`
         : `${entry.title} ya está en la lista con sus medidas.`);
@@ -1016,11 +1087,20 @@ async function toggle() {
   }
 }
 
+function later() {
+  writeDismissals(dismissals() + 1);
+  closeDialog();
+  onEvent('catalog_nudge_later', { data: { dismissals: dismissals() } });
+  message('Sin problema: «Añadir al catálogo» sigue disponible en el panel del master.');
+}
+
 function labelSections() {
   const title = $('catalogTitle');
   const lead = $('catalogLead');
   const shared = !!endpoint();
   if (title) title.textContent = shared ? 'Escucha el antes y el después' : 'Masterizados en este equipo';
+  const from = $('catalogNudgeFrom');
+  if (from) from.textContent = shared ? 'The Blunt Tapes · Sala de escucha' : 'The Blunt Tapes · Catálogo de este equipo';
   if (lead) {
     lead.textContent = shared
       ? `Canciones que la gente deja aquí: cada una trae su fragmento A/B de ${AB_SECONDS} s, el preset que se usó y las medidas reales. Solo aparece quien lo aceptó.`
@@ -1034,6 +1114,7 @@ export function initCatalog(options = {}) {
   prefillProfile();
   $('catalogOpen')?.addEventListener('click', openDialog);
   $('catalogDialogClose')?.addEventListener('click', closeDialog);
+  $('catalogNudgeLater')?.addEventListener('click', later);
   $('catalogToggle')?.addEventListener('click', toggle);
   $('catalogJoinYes')?.addEventListener('click', acceptJoin);
   $('catalogJoinNo')?.addEventListener('click', declineJoin);

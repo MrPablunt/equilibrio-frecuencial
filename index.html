@@ -336,21 +336,25 @@
   </footer>
 
   <dialog id="catalogDialog" class="catalog-dialog" aria-labelledby="catalogDialogTitle">
-    <div class="catalog-dialog-head">
-      <div>
-        <p class="eyebrow accent">Sala de escucha</p>
-        <h3 class="catalog-dialog-title" id="catalogDialogTitle">Añadir al catálogo</h3>
+    <div class="catalog-dialog-head nudge-head">
+      <img class="nudge-avatar" src="brand/logo-mark-square.webp" width="44" height="44" alt="">
+      <div class="nudge-head-text">
+        <p class="nudge-from" id="catalogNudgeFrom">The Blunt Tapes</p>
+        <h3 class="catalog-dialog-title" id="catalogDialogTitle">¿Agregas tu lista al catálogo?</h3>
       </div>
-      <button id="catalogDialogClose" class="link-btn" type="button">Cerrar</button>
+      <button id="catalogDialogClose" class="nudge-x" type="button" aria-label="Cerrar">×</button>
     </div>
+    <p class="nudge-body" id="catalogNudgeBody"></p>
+    <div class="nudge-list" id="catalogNudgeList" hidden></div>
     <div class="artist-fields catalog-dialog-fields">
       <input id="catalogArtist" class="field" type="text" maxlength="60" autocomplete="nickname" placeholder="Tu artista" aria-label="Nombre del artista">
       <input id="catalogSpotify" class="field" type="url" maxlength="200" inputmode="url" autocomplete="off" placeholder="https://open.spotify.com/intl-es/artist/..." aria-label="Enlace de Spotify">
       <input id="catalogYoutube" class="field" type="url" maxlength="200" inputmode="url" autocomplete="off" placeholder="https://youtube.com/@..." aria-label="Enlace de YouTube">
     </div>
     <p class="tiny catalog-dialog-note" id="catalogNote"></p>
-    <div class="catalog-dialog-actions">
+    <div class="catalog-dialog-actions nudge-actions">
       <button id="catalogToggle" class="chip toggle" type="button" aria-pressed="false" disabled>Publicar con A/B en la sala</button>
+      <button id="catalogNudgeLater" class="link-btn nudge-later" type="button">Ahora no</button>
     </div>
   </dialog>
 
