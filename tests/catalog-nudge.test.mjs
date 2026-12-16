@@ -39,7 +39,7 @@ function host(id) {
 }
 
 for (const id of [
-  'catalogToggle', 'catalogNote', 'catalogHint', 'catalogTitle', 'catalogLead',
+  'catalogToggle', 'catalogNote', 'catalogHint', 'catalogDialogHint', 'catalogTitle', 'catalogLead',
   'catalogList', 'catalogEmpty', 'catalogCount', 'catalogSearch',
   'catalogArtist', 'catalogSpotify', 'catalogYoutube',
   'catalogJoin', 'catalogJoinText', 'catalogJoinYes', 'catalogJoinNo',
@@ -154,6 +154,10 @@ function fresh(names, opts = {}) {
   ids.get('catalogList').replaceChildren();
   ids.get('catalogDialog').open = false;
   for (const id of ['catalogArtist', 'catalogSpotify', 'catalogYoutube', 'catalogSearch']) ids.get(id).value = '';
+  for (const id of ['catalogHint', 'catalogDialogHint']) {
+    ids.get(id).textContent = '';
+    ids.get(id).hidden = true;
+  }
   events = [];
   catalog.initCatalog({ track: (kind, fields) => events.push([kind, fields]) });
   return startBatch(names, opts);
@@ -239,6 +243,8 @@ test('dos «Ahora no» callan la sugerencia y publicar la reactiva', async () =>
   assert.equal(ids.get('catalogDialog').open, false);
   assert.equal(dismissals(), 1);
   assert.match(ids.get('catalogHint').textContent, /«Añadir al catálogo» sigue disponible/);
+  assert.equal(ids.get('catalogHint').hidden, false, 'el aviso se ve en la sección con la ventana cerrada');
+  assert.equal(ids.get('catalogDialogHint').textContent, ids.get('catalogHint').textContent, 'la ventana abierta lee el mismo aviso');
   assert.equal(catalog.suggestAfterMaster(), true, 'aun con un rechazo se sigue ofreciendo');
   await ids.get('catalogNudgeLater').click();
   assert.equal(dismissals(), 2);
@@ -276,4 +282,13 @@ test('processing.js dispara la sugerencia al entregar el master', async () => {
   assert.match(source, /import \{ suggestAfterMaster \} from '\.\/catalog\.js';/);
   const hook = source.slice(source.indexOf("setNotice('');"));
   assert.match(hook, /if \(runId === state\.runId\) suggestAfterMaster\(\);/);
+});
+
+test('cada nudo que escribe el catálogo existe en el HTML', async () => {
+  const source = await readFile(new URL('../js/app/catalog.js', import.meta.url), 'utf8');
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const used = [...new Set([...source.matchAll(/\$\('([A-Za-z0-9_]+)'\)/g)].map((match) => match[1]))];
+  const missing = used.filter((id) => !html.includes(`id="${id}"`));
+  assert.ok(used.length >= 20, 'el catálogo escribe en más de veinte nudos');
+  assert.deepEqual(missing, [], `nudos sin elemento: ${missing.join(', ')}`);
 });

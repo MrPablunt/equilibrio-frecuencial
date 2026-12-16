@@ -45,7 +45,7 @@ function host(id) {
 }
 
 for (const id of [
-  'catalogToggle', 'catalogNote', 'catalogHint', 'catalogTitle', 'catalogLead',
+  'catalogToggle', 'catalogNote', 'catalogHint', 'catalogDialogHint', 'catalogTitle', 'catalogLead',
   'catalogList', 'catalogEmpty', 'catalogCount', 'catalogSearch',
   'catalogArtist', 'catalogSpotify', 'catalogYoutube',
   'catalogJoin', 'catalogJoinText', 'catalogJoinYes', 'catalogJoinNo',

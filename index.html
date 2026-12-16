@@ -255,6 +255,7 @@
           </div>
           <input id="catalogSearch" class="field catalog-search" type="search" maxlength="60" placeholder="Buscar artista o canción" aria-label="Buscar en el catálogo">
         </div>
+        <p class="tiny catalog-hint" id="catalogHint" role="status" hidden></p>
         <div class="catalog-join" id="catalogJoin" hidden>
           <p class="catalog-join-text" id="catalogJoinText">La sala de escucha es pública: la ve cualquiera que entre a la app, en cualquier país. Ahí quedan tu nombre de artista, el título de la canción, el preset, las medidas del master, tus enlaces de Spotify y YouTube, y un fragmento de 10 segundos del original y del master para que la gente escuche el antes y el después. La canción completa nunca sale de tu equipo. Puedes salirte cuando quieras y se borra lo tuyo. ¿Quieres pertenecer?</p>
           <div class="catalog-join-actions">
@@ -346,6 +347,7 @@
     </div>
     <p class="nudge-body" id="catalogNudgeBody"></p>
     <div class="nudge-list" id="catalogNudgeList" hidden></div>
+    <p class="tiny catalog-hint dialog-hint" id="catalogDialogHint" aria-live="polite" hidden></p>
     <div class="artist-fields catalog-dialog-fields">
       <input id="catalogArtist" class="field" type="text" maxlength="60" autocomplete="nickname" placeholder="Tu artista" aria-label="Nombre del artista">
       <input id="catalogSpotify" class="field" type="url" maxlength="200" inputmode="url" autocomplete="off" placeholder="https://open.spotify.com/intl-es/artist/..." aria-label="Enlace de Spotify">

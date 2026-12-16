@@ -303,9 +303,15 @@ function currentEntry() {
   };
 }
 
+// El aviso tiene dos casas: con la ventana abierta se lee dentro de ella (la grabación del
+// A/B tarda segundos y el usuario está mirando ahí) y con la ventana cerrada, en la sección.
 function message(text) {
-  const node = $('catalogHint');
-  if (node) node.textContent = text;
+  for (const id of ['catalogHint', 'catalogDialogHint']) {
+    const node = $(id);
+    if (!node) continue;
+    node.textContent = text;
+    node.hidden = !text;
+  }
 }
 
 function fmtTimeShort(seconds) {
@@ -990,6 +996,7 @@ function paintNudge(titles) {
 function openDialog() {
   const node = $('catalogDialog');
   if (!node) return;
+  message('');
   paintNudge(batchTitles());
   node.showModal?.();
   syncToggle();
