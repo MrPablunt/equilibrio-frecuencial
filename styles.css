@@ -715,7 +715,7 @@ main {
 .nudge-actions { display: grid; gap: 4px; margin-top: 16px; border-top: 1px solid var(--line-soft); padding: 14px 20px 18px; }
 .nudge-actions .toggle { flex: none; width: 100%; min-height: 44px; border-radius: 10px; }
 .nudge-actions .toggle:not([aria-pressed="true"]) { border-color: var(--accent); background: var(--accent); color: var(--site-on-accent); font-weight: 700; }
-.nudge-later { justify-self: center; width: 100%; min-height: 38px; padding: 0; border: 0; background: none; font-size: 14px; text-align: center; color: var(--muted); cursor: pointer; }
+.nudge-later { justify-self: center; width: 100%; min-height: 38px; padding: 0; border: 0; background: none; font-size: 14px; justify-content: center; color: var(--muted); cursor: pointer; }
 .nudge-later:hover { color: var(--ink); text-decoration: underline; }
 @media (prefers-reduced-motion: no-preference) {
   .catalog-dialog { animation: nudge-in .18s ease-out; }
