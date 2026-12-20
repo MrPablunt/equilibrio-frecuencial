@@ -337,10 +337,11 @@ function linkNode(kind, href) {
 const LEGACY_TONES = ['Grave', 'Clara', 'Brillo'];
 
 // El plano es la firma del master: en la sala de escucha se lee sin tener que adivinar.
+// Las fichas viejas se marcan «· antigua» porque el selector de presets ya no existe.
 function toneLabel(entry) {
   const name = entry.tone || TONE_NAMES[entry.preset] || '';
   if (!name) return '';
-  return LEGACY_TONES.includes(name) ? `Preset ${name}` : name;
+  return LEGACY_TONES.includes(name) ? `${name} · antigua` : name;
 }
 
 function mediaUrl(id, side) {

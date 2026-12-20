@@ -660,7 +660,7 @@ test('la ficha publicada trae el plano y su reproductor A/B', async () => {
   const list = ids.get('catalogList');
   assert.equal(list.children.length, 2);
   const first = list.children[0];
-  assert.equal(findChild(first, 'catalog-tone').textContent, 'Preset Grave');
+  assert.equal(findChild(first, 'catalog-tone').textContent, 'Grave · antigua');
   const box = findChild(first, 'catalog-ab');
   assert.ok(box, 'la ficha con fragmento debe traer reproductor');
   assert.equal(findChild(box, 'control catalog-ab-play').textContent, 'Escuchar A/B');
@@ -734,7 +734,7 @@ test('la copia local no ofrece reproductor: nunca subio un fragmento', async () 
   catalog.initCatalog({ track: () => {} });
   await wait(5);
   const row = ids.get('catalogList').children[0];
-  assert.equal(findChild(row, 'catalog-tone').textContent, 'Preset Grave');
+  assert.equal(findChild(row, 'catalog-tone').textContent, 'Grave · antigua');
   assert.equal(findChild(row, 'catalog-ab'), undefined);
 });
 
