@@ -257,7 +257,7 @@ function renderStatus() {
     toggle.setAttribute('aria-pressed', shared ? 'true' : 'false');
   }
   if (lead) {
-    const base = 'Guarda en este equipo una bitácora de uso: preset, LUFS medidos, exportaciones y errores. Nunca el audio, ni los nombres de archivo, ni datos personales.';
+    const base = 'Guarda en este equipo una bitácora de uso: plano, LUFS medidos, exportaciones y errores. Nunca el audio, ni los nombres de archivo, ni datos personales.';
     lead.textContent = !endpoint
       ? `${base} Nada sale de tu navegador.`
       : shared

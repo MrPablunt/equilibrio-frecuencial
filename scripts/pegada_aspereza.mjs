@@ -1,9 +1,9 @@
-// Pegada con ventanas fijas y procedencia de los picos nuevos del preset Brillo.
+// Pegada con ventanas fijas y procedencia de los picos nuevos del plano MASTER.
 import * as dsp from '../js/dsp.js';
 const { dbToGain, highpass4, lowpass4, filterChannel, generateRapDemo, analyze, detectClicks, integratedLoudness } = dsp;
 const { runMasterPipeline } = await import('../js/dsp/pipeline.js');
 const { RAP } = await import('../js/app/state.js');
-const { presetTargetBands } = await import('../js/dsp/presets.js');
+const { masterTargetBands } = await import('../js/dsp/plane.js');
 
 const fs = 44100;
 const band = (ch, lo, hi) => lowpass4(fs, hi).reduce((c, k) => filterChannel(c, k), highpass4(fs, lo).reduce((c, k) => filterChannel(c, k), ch));
@@ -52,11 +52,11 @@ function crest(channels) {
 
 const out = {};
 out.original = { lufs: +integratedLoudness(original, fs).toFixed(2), ataque: attackFixed(original), crest: crest(original), ...detectClicks(original, fs) };
-for (const preset of ['grave', 'clara', 'brillo']) {
+for (const id of ['MASTER']) {
   const track = { name: 'a.wav', sampleRate: fs, channels: original, analysis: analyze(original, fs) };
-  const r = runMasterPipeline({ tracks: [track], targetBands: presetTargetBands(preset), preset, rap: { ...RAP }, hasReference: false }, () => {});
+  const r = runMasterPipeline({ tracks: [track], targetBands: masterTargetBands(), rap: { ...RAP } }, () => {});
   const ch = r.entries[0].processed.channels;
-  out[preset] = { lufs: +r.entries[0].processed.analysis.lufs.toFixed(2), ataque: attackFixed(ch), crest: crest(ch), ...detectClicks(ch, fs) };
+  out[id] = { lufs: +r.entries[0].processed.analysis.lufs.toFixed(2), ataque: attackFixed(ch), crest: crest(ch), ...detectClicks(ch, fs) };
 }
 console.log('PEGADA con las mismas ventanas de tiempo (dB ataque/cuerpo, 42 onsets fijos):');
 for (const [k, v] of Object.entries(out)) {
@@ -102,8 +102,8 @@ for (const [k, v] of Object.entries(out)) {
   if (!ch) continue;
   console.log(' ', k, JSON.stringify(spikeProfile(ch)));
 }
-for (const preset of ['grave', 'clara', 'brillo']) {
+for (const id of ['MASTER']) {
   const track = { name: 'a.wav', sampleRate: fs, channels: original, analysis: analyze(original, fs) };
-  const r = runMasterPipeline({ tracks: [track], targetBands: presetTargetBands(preset), preset, rap: { ...RAP }, hasReference: false }, () => {});
-  console.log(' ', preset, JSON.stringify(spikeProfile(r.entries[0].processed.channels)));
+  const r = runMasterPipeline({ tracks: [track], targetBands: masterTargetBands(), rap: { ...RAP } }, () => {});
+  console.log(' ', id, JSON.stringify(spikeProfile(r.entries[0].processed.channels)));
 }

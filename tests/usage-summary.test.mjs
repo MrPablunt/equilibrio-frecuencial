@@ -6,8 +6,8 @@ const events = [
   {
     visitor_id: 'visitante-1',
     event: 'master_run',
-    preset: 'equilibrio',
-    source: 'preset',
+    preset: 'master',
+    source: 'plane',
     tracks: 1,
     batch: 1,
     browser: 'Chrome',
@@ -31,7 +31,7 @@ const events = [
   {
     visitor_id: 'visitante-2',
     event: 'master_run',
-    preset: 'golpe',
+    preset: 'master',
     source: 'reference',
     tracks: 4,
     batch: 4,

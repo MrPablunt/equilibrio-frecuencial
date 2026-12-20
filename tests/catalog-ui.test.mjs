@@ -89,7 +89,7 @@ const track = {
   analysis: { lufs: -18.9 },
 };
 const processed = {
-  preset: 'grave',
+  preset: 'master',
   analysis: { lufs: -9.6, truePeak: -1.05, lra: 6.8 },
   appliedLufs: -9.6,
   requestedLufs: -9.5,
@@ -103,7 +103,6 @@ function ready() {
   state.tracks = [track];
   state.track = track;
   state.processed = processed;
-  state.preset = 'grave';
   state.batch = { entries: [track] };
   state.reference = null;
   state.busy = false;
@@ -132,7 +131,7 @@ resetUI();
 
 test('en el equipo la seccion se presenta como lista local', () => {
   assert.equal(ids.get('catalogTitle').textContent, 'Masterizados en este equipo');
-  assert.match(ids.get('catalogLead').textContent, /preset y sus medidas/);
+  assert.match(ids.get('catalogLead').textContent, /plano y sus medidas/);
   assert.match(ids.get('catalogLead').textContent, /Nada sale de tu navegador/);
 });
 
@@ -183,7 +182,7 @@ test('anadir mete la cancion en la lista y en el almacenamiento', async () => {
     spotify: 'https://open.spotify.com/intl-es/artist/abc123?si=9',
     youtube: 'https://youtu.be/abcdEF12',
   });
-  assert.equal(stored[0].tone, 'Grave');
+  assert.equal(stored[0].tone, 'MASTER');
   assert.equal(stored[0].stats.lufs, -9.6);
   assert.equal(ids.get('catalogList').children.length, 1);
   assert.equal(ids.get('catalogEmpty').hidden, true);
@@ -337,8 +336,8 @@ test('en el sitio compartido el alta se envia con el contrato del servidor', asy
     spotify: 'https://open.spotify.com/intl-es/artist/abc123',
     youtube: 'https://music.youtube.com/channel/UC123',
   });
-  assert.equal(body.preset, 'grave');
-  assert.equal(body.tone, 'Grave');
+  assert.equal(body.preset, 'master');
+  assert.equal(body.tone, 'MASTER');
   assert.deepEqual(Object.keys(body.stats).sort(), [
     'adapted', 'applied_lufs', 'batch_size', 'bit_depth', 'channels', 'duration_s',
     'glue_gr_db', 'kick_duck_db', 'lra', 'lufs', 'lufs_in', 'max_gr_db',
@@ -651,7 +650,7 @@ function restoreFixtures() {
   state.processed = processed;
 }
 
-test('la ficha publicada trae el preset y su reproductor A/B', async () => {
+test('la ficha publicada trae el plano y su reproductor A/B', async () => {
   FakeAudio.instances = [];
   const srv = startShared({
     membership: 'in',

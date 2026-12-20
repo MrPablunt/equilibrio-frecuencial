@@ -340,7 +340,7 @@ test('Sin referencia no se inventa correccion', () => {
 });
 
 test('Objetivo rap declarado: 31 bandas finitas con forma de graves y aire', () => {
-  const bands = dsp.rapTargetBands();
+  const bands = dsp.masterTargetBands();
   assert.equal(bands.length, 31);
   assert.ok(bands.every((b) => Number.isFinite(b.db)));
   const at = (f) => bands.find((b) => Math.abs(b.center - f) < 0.6)?.db;
@@ -350,20 +350,17 @@ test('Objetivo rap declarado: 31 bandas finitas con forma de graves y aire', () 
   assert.ok(at(20000) < at(40) - 3, 'extremo agudo cae');
 });
 
-test('Tres presets declarados: curvas normalizadas, graves de rap y caracteres distintos', () => {
-  const curves = {};
-  for (const id of ['grave', 'clara', 'brillo']) {
-    const bands = dsp.presetTargetBands(id);
-    assert.equal(bands.length, 31);
-    const sum = bands.reduce((s, b) => s + Math.pow(10, b.db / 10), 0);
-    assert.ok(Math.abs(sum - 1) < 0.01, `${id} suma ${sum}`);
-    const at = (f) => bands.find((b) => Math.abs(b.center - f) < 0.6).db;
-    assert.ok(at(80) > at(1000) + 8, `${id}: graves por encima del medio`);
-    curves[id] = at;
-  }
-  assert.ok(curves.grave(40) > curves.clara(40) + 1, 'Grave debe tener mas sub');
-  assert.ok(curves.clara(3150) > curves.grave(3150) + 1, 'Clara debe tener mas presencia');
-  assert.ok(curves.brillo(12500) > curves.grave(12500) + 2, 'Brillo debe tener mas aire');
+test('Un solo plano declarado: normalizado, con graves de rap y sin caracteres', () => {
+  const bands = dsp.masterTargetBands();
+  assert.equal(bands.length, 31);
+  const sum = bands.reduce((s, b) => s + Math.pow(10, b.db / 10), 0);
+  assert.ok(Math.abs(sum - 1) < 0.01, `la curva suma ${sum}`);
+  const at = (f) => bands.find((b) => Math.abs(b.center - f) < 0.6).db;
+  assert.ok(at(80) > at(1000) + 8, 'graves por encima del medio');
+  assert.equal(dsp.MASTER.id, 'master');
+  assert.equal(dsp.MASTER.name, 'MASTER');
+  assert.equal(dsp.presetTargetBands, undefined, 'los presets desaparecen del motor');
+  assert.equal(dsp.PRESETS, undefined, 'no queda tabla de presets');
 });
 
 test('Separacion kick/808: el sub baja en el golpe y el kick queda intacto', () => {
@@ -410,10 +407,10 @@ test('Separacion kick/808: el sub baja en el golpe y el kick queda intacto', () 
   assert.ok(Math.abs(gapDelta) < 0.25, `sub alterado fuera del golpe ${gapDelta}`);
 });
 
-test('El preset rap corrige el desvio medido con cinco etapas acotadas', () => {
+test('El plano MASTER corrige el desvio medido con cinco etapas acotadas', () => {
   const fs = 44100;
   const demo = dsp.generateRapDemo({ sampleRate: fs, duration: 10, lowBoostDb: 6, seed: 777 });
-  const target = dsp.rapTargetBands();
+  const target = dsp.masterTargetBands();
   const suggestion = dsp.suggestProfileCorrection(dsp.thirdOctave(demo.channels, fs), target, { fs });
   assert.ok(suggestion.valid);
   assert.equal(suggestion.stages[0]?.id, 'sub');
@@ -456,29 +453,28 @@ test('El control de aspereza doma la resonancia aguda y no toca el material limp
   const track = { name: 'ring.wav', sampleRate: fs, channels, analysis: dsp.analyze(channels, fs) };
   const run = runMasterPipeline({
     tracks: [track],
-    targetBands: dsp.presetTargetBands('brillo'),
-    preset: 'brillo',
+    targetBands: dsp.masterTargetBands(),
     rap: { ...RAP },
-    hasReference: false,
   }, () => {});
   const ids = run.entries[0].processed.plan.eq.stages.map((s) => s.id);
   const tame = ids.findIndex((id) => String(id).startsWith('harsh'));
   assert.ok(tame >= 0, `etapas del plan: ${ids.join(', ')}`);
-  assert.ok(ids.indexOf('charHigh') > tame, 'el caracter abre despues de domar la resonancia');
+  assert.ok(!ids.some((id) => String(id).startsWith('char')), `sin etapas de carácter: ${ids.join(', ')}`);
+  assert.ok(ids.slice(tame).every((id) => String(id).startsWith('harsh')), 'la aspereza se doma al final de la EQ');
 });
 
 test('Flujo rap automatico: perfil, cadena, objetivo adaptativo y limite honesto', { skip: !HAS_FFMPEG }, () => {
   const fs = 44100;
   const demo = dsp.generateRapDemo({ sampleRate: fs, duration: 10, lowBoostDb: 3, seed: 777 });
-  const targetBands = dsp.rapTargetBands();
+  const targetBands = dsp.masterTargetBands();
   const correction = dsp.suggestProfileCorrection(dsp.thirdOctave(demo.channels, fs), targetBands, { fs });
   assert.ok(correction.valid);
   const plan = {
     hpf: { on: true, freq: 20 },
     lpf: { on: true, freq: 20000 },
-    eq: { stages: [...correction.stages, ...dsp.presetCharacterStages('clara')] },
+    eq: { stages: [...correction.stages] },
     stereo: { monoLows: true, crossover: 120 },
-    kick: { on: true, centerHz: 45, q: 2, kickLo: 60, kickHi: 130, duckDb: 3, releaseMs: 90, holdMs: 50 },
+    kick: { on: true, centerHz: 45, q: 2, kickLo: 60, kickHi: 130, duckDb: dsp.MASTER.duckDb, releaseMs: 90, holdMs: 50 },
     glue: { on: true, threshold: -18, ratio: 3, attack: 0.03, release: 0.12, knee: 6, makeupDb: 0 },
     sat: { on: true, drive: 1.2, mix: 0.1 },
     limiter: { ceilingDb: -1, lookaheadMs: 5, releaseMs: 80 },
@@ -518,47 +514,42 @@ test('Flujo rap automatico: perfil, cadena, objetivo adaptativo y limite honesto
   assert.ok(ff.truePeak <= -0.9, `TP exportado ${ff.truePeak}`);
 });
 
-test('Tres presets entregan masters distintos, con kick separado y nivel estable', () => {
+test('El plano MASTER entrega un master con kick separado, nivel estable y sin clipping', () => {
   const fs = 44100;
   const demo = dsp.generateRapDemo({ sampleRate: fs, duration: 8, lowBoostDb: 3, seed: 2026 });
-  const results = {};
-  for (const id of ['grave', 'clara', 'brillo']) {
-    const target = dsp.presetTargetBands(id);
-    const correction = dsp.suggestProfileCorrection(dsp.thirdOctave(demo.channels, fs), target, { fs });
-    const plan = {
-      hpf: { on: true, freq: 20 },
-      lpf: { on: true, freq: 20000 },
-      eq: { stages: [...correction.stages, ...dsp.presetCharacterStages(id)] },
-      stereo: { monoLows: true, crossover: 120 },
-      kick: {
-        on: true, centerHz: 45, q: 2, kickLo: 60, kickHi: 130,
-        duckDb: dsp.PRESETS[id].duckDb, releaseMs: 90, holdMs: 50,
-      },
-      glue: { on: true, threshold: -18, ratio: 3, attack: 0.03, release: 0.12, knee: 6, makeupDb: 0 },
-      sat: { on: true, drive: 1.2, mix: 0.1 },
-      limiter: { ceilingDb: -1, lookaheadMs: 5, releaseMs: 80 },
-    };
-    const preGlue = dsp.kickBassSeparate(
-      dsp.monoLows(dsp.applyEqStage(demo.channels, fs, plan), fs, 120),
-      fs,
-      plan.kick,
-    ).channels;
-    plan.glue.threshold = dsp.estimateGlueThreshold(preGlue, fs, {
-      targetGr: 2.5, ratio: 3, attack: 0.03, release: 0.12,
-    });
-    const chain = dsp.applyMasterChain(demo.channels, fs, plan);
-    const mastered = dsp.masterToTarget(chain.channels, fs, { ...plan, targetLufs: -11 });
-    const analysis = dsp.analyze(mastered.channels, fs);
-    assert.ok(chain.kick?.applied, `${id}: sin golpes detectados`);
-    assert.ok(chain.kick.maxDuck >= 2, `${id}: duck ${chain.kick.maxDuck}`);
-    assert.ok(analysis.truePeak <= -0.95, `${id}: TP ${analysis.truePeak}`);
-    assert.equal(analysis.clip.count, 0, `${id}: clipping`);
-    assert.ok(analysis.lufs >= -11.6 && analysis.lufs <= -10.2, `${id}: LUFS ${analysis.lufs}`);
-    results[id] = analysis.bands;
-  }
-  const at = (id, f) => results[id].find((b) => Math.abs(b.center - f) < 0.6).db;
-  assert.ok(at('grave', 40) > at('clara', 40) + 0.5, `grave 40 ${at('grave', 40)} vs clara ${at('clara', 40)}`);
-  assert.ok(at('brillo', 12500) > at('grave', 12500) + 0.5, `brillo 12.5k ${at('brillo', 12500)} vs grave ${at('grave', 12500)}`);
+  const target = dsp.masterTargetBands();
+  const correction = dsp.suggestProfileCorrection(dsp.thirdOctave(demo.channels, fs), target, { fs });
+  const plan = {
+    hpf: { on: true, freq: 20 },
+    lpf: { on: true, freq: 20000 },
+    eq: { stages: [...correction.stages] },
+    stereo: { monoLows: true, crossover: 120 },
+    kick: {
+      on: true, centerHz: 45, q: 2, kickLo: 60, kickHi: 130,
+      duckDb: dsp.MASTER.duckDb, releaseMs: 90, holdMs: 50,
+    },
+    glue: { on: true, threshold: -18, ratio: 3, attack: 0.03, release: 0.12, knee: 6, makeupDb: 0 },
+    sat: { on: true, drive: 1.2, mix: 0.1 },
+    limiter: { ceilingDb: -1, lookaheadMs: 5, releaseMs: 80 },
+  };
+  const preGlue = dsp.kickBassSeparate(
+    dsp.monoLows(dsp.applyEqStage(demo.channels, fs, plan), fs, 120),
+    fs,
+    plan.kick,
+  ).channels;
+  plan.glue.threshold = dsp.estimateGlueThreshold(preGlue, fs, {
+    targetGr: 2.5, ratio: 3, attack: 0.03, release: 0.12,
+  });
+  const chain = dsp.applyMasterChain(demo.channels, fs, plan);
+  const mastered = dsp.masterToTarget(chain.channels, fs, { ...plan, targetLufs: -11 });
+  const analysis = dsp.analyze(mastered.channels, fs);
+  assert.ok(chain.kick?.applied, 'sin golpes detectados');
+  assert.ok(chain.kick.maxDuck >= 2, `duck ${chain.kick.maxDuck}`);
+  assert.ok(analysis.truePeak <= -0.95, `TP ${analysis.truePeak}`);
+  assert.equal(analysis.clip.count, 0, 'clipping en el master');
+  assert.ok(analysis.lufs >= -11.6 && analysis.lufs <= -10.2, `LUFS ${analysis.lufs}`);
+  const after = dsp.suggestProfileCorrection(analysis.bands, target, { fs });
+  assert.ok(after.rmsBefore < correction.rmsBefore, `desvio ${correction.rmsBefore} -> ${after.rmsBefore}`);
 });
 
 test('El nivel común deja varias pistas al mismo LUFS', () => {
@@ -620,16 +611,16 @@ test('El pipeline del worker entrega el mismo master que la cadena clasica', () 
   const fs = 22050;
   const demo = dsp.generateRapDemo({ sampleRate: fs, duration: 6, lowBoostDb: 4, seed: 91 });
   const analysis = dsp.analyze(demo.channels, fs);
-  const targetBands = dsp.presetTargetBands('clara');
+  const targetBands = dsp.masterTargetBands();
   const correction = dsp.suggestProfileCorrection(analysis.bands, targetBands, { fs });
   const plan = {
     hpf: { on: true, freq: 20 },
     lpf: { on: true, freq: 20000 },
-    eq: { stages: [...correction.stages, ...dsp.harshnessStages(demo.channels, fs), ...dsp.presetCharacterStages('clara')] },
+    eq: { stages: [...correction.stages, ...dsp.harshnessStages(demo.channels, fs)] },
     stereo: { monoLows: true, crossover: 120 },
     kick: {
       on: true, centerHz: 45, q: 2, kickLo: 60, kickHi: 130,
-      duckDb: dsp.PRESETS.clara.duckDb, releaseMs: 90, holdMs: 50,
+      duckDb: dsp.MASTER.duckDb, releaseMs: 90, holdMs: 50,
     },
     glue: { on: true, threshold: -18, ...RAP.glue },
     sat: { on: true, ...RAP.sat },
@@ -656,8 +647,6 @@ test('El pipeline del worker entrega el mismo master que la cadena clasica', () 
   const result = runMasterPipeline({
     tracks: [{ name: 'demo', sampleRate: fs, channels: demo.channels, analysis }],
     targetBands,
-    preset: 'clara',
-    hasReference: false,
     rap: RAP,
   }, (event) => events.push(event));
 

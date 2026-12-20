@@ -1,6 +1,6 @@
-import * as dsp from '../dsp.js';
+import { MASTER } from '../dsp/plane.js';
 import { RAP, STAGE_LABELS, state } from './state.js';
-import { $, clamp, escapeHtml, fmtHz, fmtNum, fmtSigned, presetName } from './format.js';
+import { $, clamp, escapeHtml, fmtHz, fmtNum, fmtSigned } from './format.js';
 import { drawSpectrum } from './spectrum.js';
 import { stopLivePipeline } from './livescope.js';
 import { syncCatalogUi } from './catalog.js';
@@ -30,7 +30,7 @@ export function setStage(title, pct, detail = '') {
 
 export function showOnly(which) {
   $('trackDrop').hidden = which !== 'drop';
-  $('presetStep').hidden = which !== 'preset';
+  $('masterStep').hidden = which !== 'ready';
   $('processing').hidden = which !== 'busy';
   $('result').hidden = which !== 'result';
   if (which !== 'busy') stopLivePipeline();
@@ -52,15 +52,7 @@ function updateSteps(current) {
   });
 }
 
-export function updatePresetButtons() {
-  document.querySelectorAll('[data-preset]').forEach((btn) => {
-    const active = btn.dataset.preset === state.preset;
-    btn.classList.toggle('active', active);
-    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
-  });
-}
-
-export function showPresetStep() {
+export function showMasterStep() {
   if (!state.tracks.length) return;
   const count = state.tracks.length;
   const totalDur = state.tracks.reduce((sum, t) => sum + (Number.isFinite(t.duration) ? t.duration : 0), 0);
@@ -69,29 +61,20 @@ export function showPresetStep() {
   const clock = `${mins}:${String(secs).padStart(2, '0')}`;
   if (count > 1) {
     const names = state.tracks.slice(0, 3).map((t) => t.name).join(' · ');
-    $('presetTrack').textContent = `${count} canciones · ${clock}${count > 3 ? ` · ${names}…` : ` · ${names}`}${state.reference ? ` · referencia ${state.reference.name}` : ''}`;
-    $('presetLead').textContent = state.reference
+    $('masterTrack').textContent = `${count} canciones · ${clock}${count > 3 ? ` · ${names}…` : ` · ${names}`}${state.reference ? ` · referencia ${state.reference.name}` : ''}`;
+    $('masterLead').textContent = state.reference
       ? `La referencia define el objetivo tonal de las ${count} pistas y todas quedan al mismo nivel.`
-      : 'Cada pista se equilibra por separado y todas quedan al mismo nivel.';
+      : 'Cada pista se equilibra por separado contra el plano de rap y todas quedan al mismo nivel.';
   } else {
     const t = state.tracks[0];
     const ch = t.channels.length;
     const dur = Number.isFinite(t.duration) ? `${t.duration.toFixed(1)} s` : '';
-    $('presetTrack').textContent = `${t.name} · ${ch} canal(es)${dur ? ` · ${dur}` : ''}${state.reference ? ` · referencia ${state.reference.name}` : ''}`;
-    $('presetLead').textContent = state.reference
-      ? 'La referencia define el objetivo tonal; el preset separa el kick del sub en el golpe.'
-      : 'Los tres presets reservan el golpe del kick frente al bajo y buscan el nivel estable sin clipping.';
+    $('masterTrack').textContent = `${t.name} · ${ch} canal(es)${dur ? ` · ${dur}` : ''}${state.reference ? ` · referencia ${state.reference.name}` : ''}`;
+    $('masterLead').textContent = state.reference
+      ? 'La referencia define el objetivo tonal; el motor separa el kick del sub en el golpe.'
+      : 'Un solo MASTER: equilibrio por tercios contra el plano del género, kick separado del sub y nivel estable sin clipping.';
   }
-  showOnly('preset');
-  updatePresetButtons();
-}
-
-async function choosePreset(id) {
-  if (state.busy || !state.tracks.length || !dsp.PRESETS[id]) return;
-  state.preset = id;
-  state.targetSource = state.reference ? 'reference' : 'preset';
-  updatePresetButtons();
-  await processTracks();
+  showOnly('ready');
 }
 
 export function buildChecks(analysis, bitDepth) {
@@ -151,9 +134,8 @@ export function renderResult() {
   $('finalTp').textContent = fmtNum(p.analysis.truePeak);
   $('finalLra').textContent = fmtNum(p.analysis.lra);
 
-  updatePresetButtons();
   const chip = $('targetChip');
-  const character = state.reference ? 'Referencia' : presetName(p.preset);
+  const character = state.reference ? 'Referencia' : MASTER.name;
   if (inBatch) {
     chip.textContent = `${character} · ${batch.entries.length} pistas · nivel común ${fmtNum(batch.appliedLufs)} LUFS`;
     chip.className = batch.matched ? 'chip ok' : 'chip warn';
@@ -271,8 +253,8 @@ export function renderApplied() {
   </div>`).join('');
 
   const rows = [
-    ['Fuente del objetivo', state.reference ? `Referencia: ${state.reference.name}` : `Preset ${presetName(p.preset)} (preset de la app)`],
-    ['Carácter', state.reference ? 'La referencia define la curva' : (dsp.PRESETS[p.preset]?.summary ?? '—')],
+    ['Fuente del objetivo', state.reference ? `Referencia: ${state.reference.name}` : 'Plano MASTER (curva del método)'],
+    ['Carácter', state.reference ? 'La referencia define la curva' : MASTER.summary],
     ['Separación kick / 808', p.kick?.applied
       ? `${fmtNum(p.kick.maxDuck)} dB máx. · ${fmtNum(p.kick.activePct, 0)}% activo · disparos ${p.kick.triggerCount}`
       : 'No aplicada (sin golpes claros)'],

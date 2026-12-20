@@ -1,5 +1,5 @@
 // Auditoría de la doctrina TBT sobre la cadena en vigor: pegada, dinámica,
-// separación, identidad por preset y transparencia de lo que se reporta.
+// separación, identidad del plano MASTER y transparencia de lo que se reporta.
 // Uso: node scripts/doctrina_audit.mjs
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -13,7 +13,7 @@ const {
 } = dsp;
 const { runMasterPipeline } = await import('../js/dsp/pipeline.js');
 const { RAP } = await import('../js/app/state.js');
-const { presetTargetBands } = await import('../js/dsp/presets.js');
+const { masterTargetBands } = await import('../js/dsp/plane.js');
 
 const FFMPEG = 'C:/Users/pablu/AppData/Local/Microsoft/WinGet/Packages/Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe/ffmpeg-9.0.2-full_build/bin/ffmpeg.exe';
 const fs = 44100;
@@ -129,20 +129,20 @@ const base = {
 };
 
 const rows = { base }, audio = {};
-for (const preset of ['grave', 'clara', 'brillo']) {
-  const track = { name: `${preset}.wav`, sampleRate: fs, channels: original, analysis: analyze(original, fs) };
+{
+  const track = { name: 'MASTER.wav', sampleRate: fs, channels: original, analysis: analyze(original, fs) };
   const out = runMasterPipeline(
-    { tracks: [track], targetBands: presetTargetBands(preset), preset, rap: { ...RAP }, hasReference: false },
+    { tracks: [track], targetBands: masterTargetBands(), rap: { ...RAP } },
     () => {},
   );
   const p = out.entries[0].processed;
   const ch = p.channels;
-  audio[preset] = { ch, lufs: p.analysis.lufs };
+  audio.MASTER = { ch, lufs: p.analysis.lufs };
   const matched = scaleChannels(ch, dbToGain(origLufs - p.analysis.lufs));
-  const path = join(TMP, `${preset}.wav`);
+  const path = join(TMP, 'MASTER.wav');
   writeFileSync(path, Buffer.from(encodeWav(ch, fs, { bitDepth: 24 })));
   const cm = detectClicks(matched, fs);
-  rows[preset] = {
+  rows.MASTER = {
     interfaz: {
       pedido: p.requestedLufs, aplicado: +p.appliedLufs.toFixed(2), tp: +p.analysis.truePeak.toFixed(2),
       lra: +p.analysis.lra.toFixed(2), grMax: +p.limiter.maxGrDb.toFixed(2), grAvg: +p.limiter.avgGrDb.toFixed(2),
@@ -160,16 +160,15 @@ for (const preset of ['grave', 'clara', 'brillo']) {
   };
 }
 
-const names = Object.keys(audio);
+// Distancia tonal RMS del master frente al original, ambos igualados a la misma
+// sonoridad: es el cambio de equilibrio, no el de nivel.
 const dist = {};
-for (let i = 0; i < names.length; i++) {
-  for (let j = i + 1; j < names.length; j++) {
-    const a = thirdOctave(scaleChannels(audio[names[i]].ch, dbToGain(origLufs - audio[names[i]].lufs)), fs);
-    const b = thirdOctave(scaleChannels(audio[names[j]].ch, dbToGain(origLufs - audio[names[j]].lufs)), fs);
-    let s = 0;
-    for (let k = 0; k < a.length; k++) { const d = a[k].db - b[k].db; s += d * d; }
-    dist[`${names[i]} vs ${names[j]}`] = +Math.sqrt(s / a.length).toFixed(2);
-  }
+{
+  const a = thirdOctave(original, fs);
+  const b = thirdOctave(scaleChannels(audio.MASTER.ch, dbToGain(origLufs - audio.MASTER.lufs)), fs);
+  let s = 0;
+  for (let k = 0; k < a.length; k++) { const d = b[k].db - a[k].db; s += d * d; }
+  dist['MASTER vs original'] = +Math.sqrt(s / a.length).toFixed(2);
 }
 console.log(JSON.stringify({ base, rows, distTonalsRMS_dB: dist }, null, 1));
 rmSync(TMP, { recursive: true, force: true });

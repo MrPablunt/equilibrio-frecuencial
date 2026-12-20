@@ -1,7 +1,7 @@
 import { analyze, applyEqStage, masterSetToCommonTarget } from './master.js';
 import { dbToGain, scaleChannels } from './core.js';
 import { estimateGlueThreshold, glueCompressor, kickBassSeparate, monoLows, saturate } from './dynamics.js';
-import { PRESETS, presetCharacterStages, suggestProfileCorrection } from './presets.js';
+import { MASTER, suggestProfileCorrection } from './plane.js';
 import { harshnessStages } from './spectrum.js';
 
 // Etapas visibles del motor. El orden es el mismo que ejecuta el audio.
@@ -17,9 +17,11 @@ export const PIPELINE_STEPS = [
   { id: 'measure', label: 'Medición final' },
 ];
 
-// Reduccion objetivo del glue (dB) para estimar su umbral. A 4,5 dB la pista gana
-// densidad perceptible sin que la voz se pegue al fondo.
-export const GLUE_TARGET_GR = 4.5;
+// Reduccion objetivo del glue (dB) para estimar su umbral. El metodo publica 3:1
+// buscando 2-4 dB: por debajo no hay densidad y por encima de 4 el master pierde
+// pegada. Con 3,0 el pico medido cae en 3,6 dB, dentro de la ventana; con 3,5
+// subia a 4,1 y se salia.
+export const GLUE_TARGET_GR = 3.0;
 
 const round1 = (v) => Math.round(v * 10) / 10;
 const num = (v, digits = 1) => (Number.isFinite(v) ? v.toFixed(digits) : '—');
@@ -121,7 +123,7 @@ export function analyzeTrack(channels, fs, report = () => {}) {
 }
 
 export function runMasterPipeline(job, report = () => {}) {
-  const { tracks, targetBands, preset, rap, hasReference } = job;
+  const { tracks, targetBands, rap } = job;
   const count = tracks.length;
   if (!count) throw new Error('Sin pistas para masterizar');
   const emit = emitter(report);
@@ -137,12 +139,10 @@ export function runMasterPipeline(job, report = () => {}) {
 
     emit({ step: 'correction', phase: 'start', pct: at(0), title: 'Midiendo la desviación', detail: track.name, focus: null });
     const correction = suggestProfileCorrection(track.analysis.bands, targetBands, { fs });
-    // Primero se doma la resonancia aguda medida en la pista y despues se anade el
-    // caracter: abrir el techo sobre un pico de 5 kHz es lo que suena a filo.
+    // Primero se doma la resonancia aguda medida en la pista: abrir el techo sobre
+    // un pico de 5 kHz es lo que suena a filo.
     const tame = harshnessStages(track.channels, fs);
-    const eqStages = hasReference
-      ? [...correction.stages, ...tame]
-      : [...correction.stages, ...tame, ...presetCharacterStages(preset)];
+    const eqStages = [...correction.stages, ...tame];
     emit({
       step: 'correction',
       phase: 'done',
@@ -157,7 +157,7 @@ export function runMasterPipeline(job, report = () => {}) {
       lpf: { on: true, freq: 20000 },
       eq: { stages: eqStages },
       stereo: { monoLows: true, crossover: rap.crossover },
-      kick: { on: true, ...rap.kick, duckDb: PRESETS[preset].duckDb },
+      kick: { on: true, ...rap.kick, duckDb: MASTER.duckDb },
       glue: { on: true, threshold: -18, ...rap.glue },
       sat: { on: true, ...rap.sat },
       limiter: { ...rap.limiter },
@@ -227,7 +227,6 @@ export function runMasterPipeline(job, report = () => {}) {
         limiter: result,
         glue: withoutAudio(run.chain.glue),
         kick: withoutAudio(run.chain.kick),
-        preset,
         plan,
         correction: run.correction,
         correctionAfter,

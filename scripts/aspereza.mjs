@@ -1,11 +1,11 @@
-// Aspereza medida como la mide un ingeniero: cuanto aire anade cada preset por
+// Aspereza medida como la mide un ingeniero: cuanto aire anade el plano MASTER por
 // encima de la fuente y cuanto de ese aire son puntazos sueltos (eses, plats).
 // Todo en dB relativos, asi que el nivel de masterizacion no contamina la metrica.
 import * as dsp from '../js/dsp.js';
 const { generateRapDemo, analyze, detectClicks, filterChannel, highpass, lowpass, dbToGain, gainToDb, percentile } = dsp;
 const { runMasterPipeline } = await import('../js/dsp/pipeline.js');
 const { RAP } = await import('../js/app/state.js');
-const { presetTargetBands } = await import('../js/dsp/presets.js');
+const { masterTargetBands } = await import('../js/dsp/plane.js');
 
 const fs = 44100;
 const band = (ch, lo, hi) => filterChannel(filterChannel(ch, highpass(fs, lo)), lowpass(fs, hi));
@@ -62,19 +62,19 @@ function withRing(channels, f = 6300) {
 }
 const ring = withRing(demo.channels);
 
-function master(channels, preset) {
+function master(channels) {
   const track = { name: 'a.wav', sampleRate: fs, channels, analysis: analyze(channels, fs) };
-  const r = runMasterPipeline({ tracks: [track], targetBands: presetTargetBands(preset), preset, rap: { ...RAP }, hasReference: false }, () => {});
+  const r = runMasterPipeline({ tracks: [track], targetBands: masterTargetBands(), rap: { ...RAP } }, () => {});
   return r.entries[0].processed;
 }
 
 const rows = [['original', demo.channels, null, dsp.harshnessStages(demo.channels, fs).length],
   ['original+ring', ring, null, dsp.harshnessStages(ring, fs).length]];
-for (const preset of ['grave', 'clara', 'brillo']) {
-  const p = master(demo.channels, preset);
-  rows.push([preset, p.channels, p, dsp.harshnessStages(demo.channels, fs).length]);
-  const q = master(ring, preset);
-  rows.push([`${preset}+ring`, q.channels, q, dsp.harshnessStages(ring, fs).length]);
+{
+  const p = master(demo.channels);
+  rows.push(['MASTER', p.channels, p, dsp.harshnessStages(demo.channels, fs).length]);
+  const q = master(ring);
+  rows.push(['MASTER+ring', q.channels, q, dsp.harshnessStages(ring, fs).length]);
 }
 console.log('version         etapas  aire-HF/mid  puntazos(p95-p50)  picosHF   peor    LUFS   dBTP');
 for (const [name, ch, p, etapas] of rows) {

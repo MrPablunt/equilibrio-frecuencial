@@ -1,11 +1,11 @@
 import { state } from './state.js';
 import { $ } from './format.js';
-import { choosePreset, processTracks, selectBatchEntry } from './processing.js';
+import { processTracks, runMaster, selectBatchEntry } from './processing.js';
 import { loadDemo, loadReferenceFile, loadTrackFiles, resetApp } from './media.js';
 import { play, refreshABNote, stopPlayback } from './playback.js';
 import { exportWav } from './files.js';
 import { exportBatchJson, exportBatchZip, exportReport } from './report.js';
-import { showPresetStep } from './ui.js';
+import { showMasterStep } from './ui.js';
 import { drawSpectrum } from './spectrum.js';
 import { initHero } from './hero.js';
 import { initTelemetry, track } from './telemetry.js';
@@ -84,17 +84,14 @@ function bind() {
   $('clearRef').addEventListener('click', async () => {
     if (state.busy) return;
     state.reference = null;
-    state.targetSource = 'preset';
     $('refInfo').textContent = '';
     $('clearRef').hidden = true;
-    if (state.track && state.preset) await processTracks();
-    else if (state.track) { stopPlayback(); showPresetStep(); }
+    if (state.processed) await processTracks();
+    else if (state.track) { stopPlayback(); showMasterStep(); }
   });
 
-  document.querySelectorAll('[data-preset]').forEach((btn) => {
-    btn.addEventListener('click', () => choosePreset(btn.dataset.preset));
-  });
-  $('presetResetBtn').addEventListener('click', resetApp);
+  $('masterBtn').addEventListener('click', runMaster);
+  $('masterResetBtn').addEventListener('click', resetApp);
 
   window.addEventListener('resize', () => {
     if (state.processed) drawSpectrum();

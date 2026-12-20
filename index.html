@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TBT Mastering Bot · Master automático de rap</title>
-  <meta name="description" content="Master automático de rap en el navegador. Carga una o varias pistas, elige el carácter y descarga el master medido.">
+  <meta name="description" content="Master automático de rap en el navegador. Carga una o varias pistas, pulsa MASTER y descarga el master medido.">
   <link rel="icon" href="brand/favicon-64.webp" type="image/webp">
   <link rel="apple-touch-icon" href="brand/logo-mark-square.webp">
   <link rel="stylesheet" href="styles.css">
@@ -13,7 +13,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="TBT Mastering Bot">
   <meta property="og:title" content="TBT Mastering Bot · Master automático de rap">
-  <meta property="og:description" content="Master automático de rap en el navegador: análisis, corrección contra preset o tu referencia, kick y 808 separados. Todo se procesa en tu equipo.">
+  <meta property="og:description" content="Master automático de rap en el navegador: análisis, corrección contra el plano de rap o tu referencia, kick y 808 separados. Todo se procesa en tu equipo.">
   <meta property="og:image" content="https://tbt-mastering-bot.vercel.app/brand/og-image.png">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://tbt-mastering-bot.vercel.app/brand/og-image.png">
@@ -45,7 +45,7 @@
       <div class="hero-surface" id="intro">
         <div class="hero-copy">
           <h2 class="hero-title hero-title-logo"><img class="hero-logo" src="brand/logo-lockup.webp" width="640" height="403" alt="The Blunt Tapes · Mastering"></h2>
-          <p class="lead">Master automático de rap: carga tus pistas, elige el carácter y descarga el master medido. Todo se procesa en tu equipo.</p>
+          <p class="lead">Master automático de rap: carga tus pistas, pulsa MASTER y descarga el master medido. Todo se procesa en tu equipo.</p>
         </div>
         <div class="spectral-art" aria-hidden="true">
           <svg viewBox="0 0 540 310" fill="none" class="spectral-svg" role="presentation">
@@ -82,8 +82,7 @@
 
       <ol class="steps" id="steps" aria-label="Progreso del mastering">
         <li class="workflow-step" data-step="1" aria-current="step"><span class="step-index">01</span>Cargar audio</li>
-        <li class="workflow-step" data-step="2"><span class="step-index">02</span>Elegir carácter</li>
-        <li class="workflow-step" data-step="3"><span class="step-index">03</span>Revisar master</li>
+        <li class="workflow-step" data-step="2"><span class="step-index">02</span>MASTER</li>
       </ol>
 
       <div class="stage" id="stage">
@@ -108,28 +107,15 @@
             <p class="tiny">WAV, AIFF, FLAC, MP3 u OGG</p>
           </div>
 
-          <div class="preset-step" id="presetStep" hidden>
-            <h3 class="block-title">Elige el carácter</h3>
-            <p class="lead" id="presetLead">Los tres presets reservan el golpe del kick frente al bajo y buscan el nivel estable sin clipping.</p>
-            <div class="presets" role="group" aria-label="Carácter del master">
-              <button class="preset-card" type="button" data-preset="grave">
-                <span class="preset-name">Grave</span>
-                <span class="preset-desc">808 profundo y graves con peso.</span>
-                <span class="preset-tag">Kick con hueco · cuerpo abajo</span>
-              </button>
-              <button class="preset-card" type="button" data-preset="clara">
-                <span class="preset-name">Clara</span>
-                <span class="preset-desc">Voz y caja al frente; graves definidos.</span>
-                <span class="preset-tag">Kick con hueco · medios al frente</span>
-              </button>
-              <button class="preset-card" type="button" data-preset="brillo">
-                <span class="preset-name">Brillo</span>
-                <span class="preset-desc">Aire y presencia; arriba abierto.</span>
-                <span class="preset-tag">Kick con hueco · aire arriba</span>
-              </button>
-            </div>
-            <p class="tiny" id="presetTrack"></p>
-            <button id="presetResetBtn" class="link-btn" type="button">Cambiar pista</button>
+          <div class="master-step" id="masterStep" hidden>
+            <h3 class="block-title">Un solo MASTER</h3>
+            <p class="lead" id="masterLead">Un solo MASTER: equilibrio por tercios contra el plano del género, kick separado del sub y nivel estable sin clipping.</p>
+            <button id="masterBtn" class="control control-primary master-btn" type="button">
+              MASTER
+              <span class="control-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="17" height="17"><path d="M4 12h15m-6-6 6 6-6 6" /></svg></span>
+            </button>
+            <p class="tiny" id="masterTrack"></p>
+            <button id="masterResetBtn" class="link-btn" type="button">Cambiar pista</button>
           </div>
 
           <div class="processing" id="processing" hidden>
@@ -149,13 +135,6 @@
                 <h3 class="block-title" id="resultName">—</h3>
               </div>
               <button id="resetBtn" class="link-btn" type="button">Otra pista</button>
-            </div>
-
-            <div class="preset-switch" role="group" aria-label="Carácter del master">
-              <span>Carácter</span>
-              <button type="button" data-preset="grave">Grave</button>
-              <button type="button" data-preset="clara">Clara</button>
-              <button type="button" data-preset="brillo">Brillo</button>
             </div>
 
             <div class="batch" id="batchPanel" hidden>
@@ -257,7 +236,7 @@
         </div>
         <p class="tiny catalog-hint" id="catalogHint" role="status" hidden></p>
         <div class="catalog-join" id="catalogJoin" hidden>
-          <p class="catalog-join-text" id="catalogJoinText">La sala de escucha es pública: la ve cualquiera que entre a la app, en cualquier país. Ahí quedan tu nombre de artista, el título de la canción, el preset, las medidas del master, tus enlaces de Spotify y YouTube, y un fragmento de 10 segundos del original y del master para que la gente escuche el antes y el después. La canción completa nunca sale de tu equipo. Puedes salirte cuando quieras y se borra lo tuyo. ¿Quieres pertenecer?</p>
+          <p class="catalog-join-text" id="catalogJoinText">La sala de escucha es pública: la ve cualquiera que entre a la app, en cualquier país. Ahí quedan tu nombre de artista, el título de la canción, el plano MASTER, las medidas del master, tus enlaces de Spotify y YouTube, y un fragmento de 10 segundos del original y del master para que la gente escuche el antes y el después. La canción completa nunca sale de tu equipo. Puedes salirte cuando quieras y se borra lo tuyo. ¿Quieres pertenecer?</p>
           <div class="catalog-join-actions">
             <button id="catalogJoinYes" class="control control-primary" type="button">Sí, quiero aparecer</button>
             <button id="catalogJoinNo" class="link-btn" type="button">No, gracias</button>

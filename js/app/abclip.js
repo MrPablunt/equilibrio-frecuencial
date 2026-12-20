@@ -33,7 +33,7 @@ function toBase64(bytes) {
   return btoa(binary);
 }
 
-// La ventana mas llena de energia: ahi es donde se oye el preset.
+// La ventana mas llena de energia: ahi es donde se oye el plano sonoro.
 export function loudestWindow(channels, sampleRate, seconds = AB_SECONDS, lead = LEAD_IN) {
   const left = channels?.[0];
   if (!left || !sampleRate) return 0;

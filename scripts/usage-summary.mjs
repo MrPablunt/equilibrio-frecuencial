@@ -52,7 +52,7 @@ export function summarize(events) {
     },
     por_evento: countBy(list, (event) => event.event),
     por_dia: Object.fromEntries(Object.entries(days).sort()),
-    presets: countBy(masters, (event) => event.preset),
+    planos: countBy(masters, (event) => event.preset),
     fuentes: countBy(list, (event) => event.source),
     exportaciones: countBy(exports, (event) => event.export_kind),
     errores: countBy(errors, (event) => event.error_kind),
@@ -87,7 +87,7 @@ function format(summary) {
   lines.push(`Eventos: ${summary.total_eventos} | Visitantes unicos: ${summary.visitantes_unicos}`);
   lines.push(`Ventana: ${summary.ventana.desde ?? '-'} -> ${summary.ventana.hasta ?? '-'}`);
   lines.push(`Por evento: ${JSON.stringify(summary.por_evento)}`);
-  lines.push(`Presets: ${JSON.stringify(summary.presets)}`);
+  lines.push(`Planos: ${JSON.stringify(summary.planos)}`);
   lines.push(`Exportaciones: ${JSON.stringify(summary.exportaciones)}`);
   lines.push(`Errores: ${JSON.stringify(summary.errores)}`);
   lines.push(`Navegadores: ${JSON.stringify(summary.navegadores)}`);

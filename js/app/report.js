@@ -1,7 +1,7 @@
 import * as dsp from '../dsp.js';
 import { buildZip } from '../zip.js';
 import { APP_VERSION, RAP, state } from './state.js';
-import { baseName, presetName } from './format.js';
+import { baseName } from './format.js';
 import { buildChecks, setNotice } from './ui.js';
 import { downloadBlob } from './files.js';
 import { track } from './telemetry.js';
@@ -13,11 +13,11 @@ const APP_INFO = {
 
 function profileInfo(p) {
   return {
-    type: state.reference ? 'reference' : 'preset',
-    preset: state.reference ? null : p.preset,
-    name: state.reference ? 'Referencia propia' : `Preset ${presetName(p.preset)}`,
-    summary: state.reference ? 'La referencia define la curva objetivo' : dsp.PRESETS[p.preset]?.summary,
-    targetBands: state.reference ? state.reference.name : `Preset ${presetName(p.preset)} (preset de la app)`,
+    type: state.reference ? 'reference' : 'plane',
+    preset: state.reference ? null : dsp.MASTER.id,
+    name: state.reference ? 'Referencia propia' : `Plano ${dsp.MASTER.name}`,
+    summary: state.reference ? 'La referencia define la curva objetivo' : dsp.MASTER.summary,
+    targetBands: state.reference ? state.reference.name : `Plano ${dsp.MASTER.name} (curva del método)`,
     requestedLufs: p.requestedLufs,
     appliedLufs: p.appliedLufs,
     adapted: p.adapted,
@@ -154,11 +154,11 @@ export function exportReport() {
       matched: state.batch.matched,
     } : null,
     profile: {
-      type: state.reference ? 'reference' : 'preset',
-      preset: state.reference ? null : p.preset,
-      name: state.reference ? 'Referencia propia' : `Preset ${presetName(p.preset)}`,
-      summary: state.reference ? 'La referencia define la curva objetivo' : dsp.PRESETS[p.preset]?.summary,
-      targetBands: state.reference ? state.reference.name : `Preset ${presetName(p.preset)} (preset de la app)`,
+      type: state.reference ? 'reference' : 'plane',
+      preset: state.reference ? null : dsp.MASTER.id,
+      name: state.reference ? 'Referencia propia' : `Plano ${dsp.MASTER.name}`,
+      summary: state.reference ? 'La referencia define la curva objetivo' : dsp.MASTER.summary,
+      targetBands: state.reference ? state.reference.name : `Plano ${dsp.MASTER.name} (curva del método)`,
       requestedLufs: p.requestedLufs,
       appliedLufs: p.appliedLufs,
       adapted: p.adapted,

@@ -1,12 +1,9 @@
 import * as dsp from '../dsp.js';
-import { state } from './state.js';
 
 export const $ = (id) => document.getElementById(id);
 export const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 export const clamp = dsp.clamp;
 export const round1 = (v) => Math.round(v * 10) / 10;
-
-export const presetName = (id = state.preset) => dsp.PRESETS[id]?.name ?? '—';
 
 export const fmtNum = (v, digits = 1) => {
   if (v === Infinity) return '∞';

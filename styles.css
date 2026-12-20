@@ -427,9 +427,9 @@ main {
 .drop .tiny { margin-top: 16px; }
 .drop.dragover { background-color: var(--accent-soft); border-color: var(--accent); }
 
-/* ---------- Presets ---------- */
+/* ---------- Paso MASTER ---------- */
 
-.preset-step, .processing, .result {
+.master-step, .processing, .result {
   min-width: 0;
   border-radius: var(--radius);
   background: var(--panel);
@@ -438,42 +438,19 @@ main {
   -webkit-backdrop-filter: blur(14px) saturate(1.05);
 }
 
-.preset-step { padding: 20px; }
-.preset-step h2, .result h2 { font-family: var(--font-display); font-weight: 500; letter-spacing: -.045em; }
-.preset-step .lead { margin-bottom: 16px; }
+.master-step { display: flex; flex-direction: column; gap: 12px; padding: 20px; }
+.master-step h2, .result h2 { font-family: var(--font-display); font-weight: 500; letter-spacing: -.045em; }
+.master-step .lead { margin: 0; }
 
-.presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 14px; }
-
-.preset-card {
-  display: flex;
-  min-height: 164px;
-  flex-direction: column;
-  gap: 6px;
-  padding: 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: radial-gradient(ellipse at top, #f3f7fd, transparent 80%), var(--panel);
-  text-align: left;
-}
-
-.preset-card::before {
-  display: block;
-  margin-bottom: 4px;
-  color: var(--accent);
-  font: 500 12px/1.3 var(--font-mono);
+.master-btn {
+  align-self: flex-start;
+  justify-content: center;
+  padding: 12px 28px;
+  font-family: var(--font-display);
+  font-size: calc(20px * var(--site-type, 1));
+  font-weight: 500;
   letter-spacing: .1em;
 }
-
-.preset-card[data-preset='grave']::before { content: '01 / SUBGRAVES'; }
-.preset-card[data-preset='clara']::before { content: '02 / PRESENCIA'; }
-.preset-card[data-preset='brillo']::before { content: '03 / AIRE'; }
-
-.preset-card:hover, .preset-card.active { border-color: var(--accent); background: #f2f7fe; }
-.preset-card.active { box-shadow: inset 0 0 0 1px var(--accent-line), var(--shadow-1); }
-
-.preset-name { font-family: var(--font-display); font-size: calc(26px * var(--site-type, 1)); font-weight: 500; letter-spacing: -.045em; }
-.preset-desc { color: var(--muted); font-size: 14px; line-height: 1.5; }
-.preset-tag { margin-top: auto; color: var(--accent); font: 600 12px/1.4 var(--font-mono); }
 
 /* ---------- Procesamiento ---------- */
 
@@ -577,24 +554,6 @@ main {
 .result { padding: 20px; }
 .result-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
 .result-head .block-title { margin-top: 6px; font-size: clamp(1.5rem, 3vw, 2.2rem); overflow-wrap: anywhere; }
-
-.preset-switch { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
-.preset-switch > span { color: var(--muted); font: 600 12px/1.4 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; }
-
-.preset-switch button {
-  min-height: 44px;
-  padding: 8px 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--site-radius);
-  background: var(--panel);
-  color: var(--ink);
-  font-size: 14px;
-  font-weight: 700;
-}
-
-.preset-switch button:hover { border-color: #b8bcc2; background: var(--inset); }
-.preset-switch button.active { border-color: transparent; background: var(--accent); color: var(--site-on-accent); }
-.preset-switch button.active:hover { background: var(--accent-deep); color: var(--site-on-accent); }
 
 /* ---------- Lote ---------- */
 
@@ -1055,7 +1014,7 @@ main {
 }
 
 @media (max-width: 620px) {
-  .presets { grid-template-columns: 1fr; }
+  .master-btn { align-self: stretch; }
   .hero-metrics { grid-template-columns: 1fr 1fr; }
   .applied-row { grid-template-columns: 1fr auto; }
   .applied-row span:nth-child(2) { grid-column: 1 / -1; }

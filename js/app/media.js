@@ -1,7 +1,7 @@
 import * as dsp from '../dsp.js';
 import { state } from './state.js';
 import { $, tick } from './format.js';
-import { setNotice, setStage, showOnly, showPresetStep, updatePresetButtons } from './ui.js';
+import { setNotice, setStage, showOnly, showMasterStep } from './ui.js';
 import { resetLivePipeline, setLiveSpectrum, updateLivePipeline } from './livescope.js';
 import { analyzeAudio, generateDemoAudio } from './engine.js';
 import { ensureContext, stopPlayback } from './playback.js';
@@ -76,7 +76,6 @@ export async function loadTrackFiles(fileList) {
   state.tracks = tracks;
   state.selected = 0;
   state.track = tracks[0];
-  state.preset = null;
   state.processed = null;
   state.batch = null;
   state.targetBands = null;
@@ -87,7 +86,7 @@ export async function loadTrackFiles(fileList) {
   setNotice(notes.join(' '));
   track('files_loaded', { tracks: tracks.length, batch: tracks.length > 1 });
   stopPlayback();
-  showPresetStep();
+  showMasterStep();
 }
 
 export async function loadReferenceFile(file) {
@@ -105,7 +104,6 @@ export async function loadReferenceFile(file) {
     state.reference = data;
     $('refInfo').textContent = `Referencia: ${data.name}`;
     $('clearRef').hidden = false;
-    state.targetSource = 'reference';
     track('reference_used', {
       data: {
         sample_rate: data.sampleRate,
@@ -113,8 +111,8 @@ export async function loadReferenceFile(file) {
         duration: Math.round((data.duration ?? 0) * 10) / 10,
       },
     });
-    if (state.track && state.preset) await processTracks();
-    else if (state.track) { stopPlayback(); showPresetStep(); }
+    if (state.processed) await processTracks();
+    else if (state.track) { stopPlayback(); showMasterStep(); }
     else showOnly('drop');
   } catch (error) {
     console.error(error);
@@ -122,8 +120,8 @@ export async function loadReferenceFile(file) {
     track('error', { error_kind: 'reference' });
     $('refInfo').textContent = '';
     $('clearRef').hidden = true;
-    if (state.track && state.preset) await processTracks();
-    else if (state.track) { stopPlayback(); showPresetStep(); }
+    if (state.processed) await processTracks();
+    else if (state.track) { stopPlayback(); showMasterStep(); }
     else showOnly('drop');
     setNotice(`No se pudo leer la referencia ${file.name}.`, 'error');
   }
@@ -144,8 +142,6 @@ export async function loadDemo() {
     });
     setLiveSpectrum(measured.analysis.bands);
     state.reference = null;
-    state.targetSource = 'preset';
-    state.preset = null;
     $('refInfo').textContent = '';
     $('clearRef').hidden = true;
     const demo = {
@@ -163,9 +159,9 @@ export async function loadDemo() {
     state.batch = null;
     state.processed = null;
     stopPlayback();
-    showPresetStep();
+    showMasterStep();
     track('demo_run', { tracks: 1, batch: false });
-    setNotice('Demo lista: elige Grave, Clara o Brillo y la app masteriza.');
+    setNotice('Demo lista: pulsa MASTER y la app masteriza.');
   } catch (error) {
     console.error(error);
     track('error', { error_kind: 'demo' });
@@ -185,15 +181,12 @@ export function resetApp() {
   state.batch = null;
   state.selected = 0;
   state.targetBands = null;
-  state.targetSource = 'preset';
-  state.preset = null;
   state.plan = null;
   $('trackFile').value = '';
   $('refFile').value = '';
   $('refInfo').textContent = '';
   $('clearRef').hidden = true;
   setNotice('');
-  updatePresetButtons();
   syncCatalogUi();
   showOnly('drop');
 }

@@ -1,8 +1,8 @@
 import { THIRD_CENTERS, clamp, lowShelf, highShelf, peaking, biquadResponseDb } from './core.js';
 
-// Presets de caracter de esta implementacion. Son objetivos propios de la app:
-// el plano sonoro se define cargando una referencia del genero, que sustituye
-// al preset. Estos perfiles se declaran como presets propios y se usan sin referencia.
+// Plano sonoro único del método: la base de rap declarada, sin inclinaciones por
+// carácter. Cargar una referencia del género sustituye esta curva por su espectro
+// medido, que es exactamente lo que manda el equilibrio frecuencial.
 const RAP_BASE_ANCHORS = [
   [20, -38], [25, -34], [31.5, -24], [40, -16], [50, -11],
   [63, -9], [80, -9], [100, -12], [125, -15], [160, -18],
@@ -12,90 +12,39 @@ const RAP_BASE_ANCHORS = [
   [6300, -27], [8000, -28], [10000, -29], [12500, -31], [16000, -34], [20000, -38],
 ];
 
-export const PRESETS = {
-  grave: {
-    id: 'grave',
-    name: 'Grave',
-    summary: '808 profundo y graves con peso; el kick conserva su hueco.',
-    duckDb: 3.5,
-    character: [
-      { id: 'charLow', type: 'lowShelf', freq: 80, q: 1, gain: 2.2 },
-      { id: 'charHigh', type: 'highShelf', freq: 10000, q: 1, gain: -1.2 },
-    ],
-  },
-  clara: {
-    id: 'clara',
-    name: 'Clara',
-    summary: 'Voz y caja al frente; graves contenidos y definidos.',
-    duckDb: 4,
-    character: [
-      { id: 'charLow', type: 'lowShelf', freq: 80, q: 1, gain: -1.5 },
-      { id: 'charMid', type: 'peaking', freq: 3000, q: 0.8, gain: 2 },
-    ],
-  },
-  brillo: {
-    id: 'brillo',
-    name: 'Brillo',
-    summary: 'Aire y presencia; arriba abierto sin perder cuerpo.',
-    duckDb: 3.5,
-    character: [
-      { id: 'charLow', type: 'lowShelf', freq: 80, q: 1, gain: -1.5 },
-      { id: 'charHigh', type: 'highShelf', freq: 10000, q: 1, gain: 3.2 },
-    ],
-  },
+export const MASTER = {
+  id: 'master',
+  name: 'MASTER',
+  summary: 'Graves dominantes, medios controlados y aire abierto; el kick conserva su hueco frente al sub.',
+  duckDb: 3.5,
 };
 
-export function presetCharacterStages(preset = DEFAULT_PRESET) {
-  const id = PRESETS[preset] ? preset : DEFAULT_PRESET;
-  return (PRESETS[id].character ?? []).map((stage) => ({ ...stage }));
-}
-
-export const DEFAULT_PRESET = 'clara';
-
-function presetShapeDb(id, freq) {
-  const low = 1 / (1 + Math.pow(freq / 70, 2));
-  const presence = Math.exp(-0.5 * Math.pow(Math.log2(freq / 3000) / 0.9, 2));
-  const air = 1 / (1 + Math.pow(6000 / Math.max(freq, 1), 2));
-  if (id === 'grave') return 2.4 * low - 0.5 * presence - 0.2 * air;
-  if (id === 'brillo') return -1.2 * low + 0.7 * presence + 2.8 * air;
-  if (id === 'clara') return -1.8 * low + 1.6 * presence + 0.3 * air;
-  return 0;
-}
-
-function anchorDb(freq, preset = DEFAULT_PRESET) {
-  let raw;
-  if (freq <= RAP_BASE_ANCHORS[0][0]) raw = RAP_BASE_ANCHORS[0][1];
-  else {
-    raw = RAP_BASE_ANCHORS[RAP_BASE_ANCHORS.length - 1][1];
-    for (let i = 1; i < RAP_BASE_ANCHORS.length; i++) {
-      const [f1, db1] = RAP_BASE_ANCHORS[i];
-      if (freq <= f1) {
-        const [f0, db0] = RAP_BASE_ANCHORS[i - 1];
-        const t = Math.log2(freq / f0) / Math.log2(f1 / f0);
-        raw = db0 + (db1 - db0) * t;
-        break;
-      }
+function anchorDb(freq) {
+  if (freq <= RAP_BASE_ANCHORS[0][0]) return RAP_BASE_ANCHORS[0][1];
+  const last = RAP_BASE_ANCHORS[RAP_BASE_ANCHORS.length - 1];
+  if (freq >= last[0]) return last[1];
+  for (let i = 1; i < RAP_BASE_ANCHORS.length; i++) {
+    const [f1, db1] = RAP_BASE_ANCHORS[i];
+    if (freq <= f1) {
+      const [f0, db0] = RAP_BASE_ANCHORS[i - 1];
+      const t = Math.log2(freq / f0) / Math.log2(f1 / f0);
+      return db0 + (db1 - db0) * t;
     }
   }
-  return raw + presetShapeDb(preset, freq);
+  return last[1];
 }
 
 // La curva se normaliza para que sus potencias sumen 1, igual que las bandas
-// medidas; asi el objetivo es una distribucion real y no una forma arbitraria.
-export function presetTargetBands(preset = DEFAULT_PRESET, centers = THIRD_CENTERS) {
-  const id = PRESETS[preset] ? preset : DEFAULT_PRESET;
-  const raw = centers.map((center) => anchorDb(center, id));
+// medidas; así el objetivo es una distribución real y no una forma arbitraria.
+export function masterTargetBands(centers = THIRD_CENTERS) {
+  const raw = centers.map(anchorDb);
   const total = raw.reduce((sum, db) => sum + Math.pow(10, db / 10), 0);
   const offset = 10 * Math.log10(Math.max(total, 1e-12));
   return centers.map((center, i) => ({ center, db: raw[i] - offset }));
 }
 
-export function rapTargetBands(centers = THIRD_CENTERS) {
-  return presetTargetBands(DEFAULT_PRESET, centers);
-}
-
-// Cinco etapas de EQ automatico: sub y kick tienen ventana y tope propios para
-// que la correccion no engorde el bajo a costa del golpe.
+// Cinco etapas de EQ automático: sub y kick tienen ventana y tope propios para
+// que la corrección no engorde el bajo a costa del golpe.
 const PROFILE_EQ = [
   { id: 'sub', type: 'lowShelf', freq: 50, q: 1, lo: 25, hi: 60, maxDb: 4.5 },
   { id: 'kick', type: 'peaking', freq: 90, q: 1.1, lo: 60, hi: 140, maxDb: 2.5 },
@@ -147,8 +96,8 @@ export function suggestProfileCorrection(
     });
   }
 
-  // Prediccion en dominio de energia: un EQ cambia el total, y las bandas se
-  // expresan relativas al total, asi que hay que renormalizar tras el filtro.
+  // Predicción en dominio de energía: un EQ cambia el total, y las bandas se
+  // expresan relativas al total, así que hay que renormalizar tras el filtro.
   const powers = deltas.map((d) => ({ center: d.center, target: d.target, w: Math.pow(10, d.userDb / 10) }));
   for (const p of powers) {
     let gainDb = 0;

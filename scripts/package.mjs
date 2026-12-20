@@ -270,7 +270,7 @@ const readme = `TBT MASTERING BOT
 Master automático de rap
 
 QUÉ ES
-Cargas una o varias canciones, eliges Grave, Clara o Brillo, y la app analiza el
+Cargas una o varias canciones, pulsas MASTER, y la app analiza el
 balance por tercios de octava, corrige, separa el kick del 808, aplica la cadena
 de mastering y entrega los masters con A/B y descarga. Con varias pistas, todas
 quedan al mismo nivel medido.
@@ -296,7 +296,7 @@ Linux: doble clic en TBT-Mastering-Bot.html, o ./iniciar.sh.
 
 USO
 1. Arrastra una o varias pistas al panel, o pulsa "Elegir archivos".
-2. Elige Grave, Clara o Brillo.
+2. Pulsa MASTER: la app corrige el balance, separa el kick del sub y nivela.
 3. Escucha el A/B: el master suena al nivel real que entrega, así que se oye la
    diferencia. Si quieres comparar solo el color, pulsa "Igualar nivel" y el
    original sube a la misma sonoridad. Al cambiar de versión la reproducción

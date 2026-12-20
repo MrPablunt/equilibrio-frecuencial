@@ -1,7 +1,6 @@
 import * as dsp from '../dsp.js';
 import { RAP, state } from './state.js';
-import { fmtNum, presetName } from './format.js';
-import { renderResult, setNotice, setStage, showOnly, updatePresetButtons } from './ui.js';
+import { renderResult, setNotice, setStage, showOnly } from './ui.js';
 import { drawSpectrum } from './spectrum.js';
 import { resetLivePipeline, setLiveSpectrum, updateLivePipeline } from './livescope.js';
 import { masterTracks } from './engine.js';
@@ -9,17 +8,14 @@ import { stopPlayback } from './playback.js';
 import { track } from './telemetry.js';
 import { suggestAfterMaster } from './catalog.js';
 
-export async function choosePreset(id) {
-  if (state.busy || !state.tracks.length || !dsp.PRESETS[id]) return;
-  state.preset = id;
-  state.targetSource = state.reference ? 'reference' : 'preset';
-  updatePresetButtons();
+export async function runMaster() {
+  if (state.busy || !state.tracks.length) return;
   await processTracks();
 }
 
 function targetBandsForTrack() {
   if (state.reference) return state.reference.analysis.bands;
-  return dsp.presetTargetBands(state.preset ?? dsp.DEFAULT_PRESET);
+  return dsp.masterTargetBands();
 }
 
 export function selectBatchEntry(index, rerender = true) {
@@ -36,7 +32,7 @@ export function selectBatchEntry(index, rerender = true) {
 }
 
 export async function processTracks() {
-  if (!state.tracks.length || !state.preset) return;
+  if (!state.tracks.length) return;
   const runId = ++state.runId;
   const startedAt = performance.now();
   stopPlayback();
@@ -47,7 +43,6 @@ export async function processTracks() {
   resetLivePipeline(true);
   const tracks = state.tracks;
   const count = tracks.length;
-  const character = state.reference ? 'referencia' : `preset ${presetName()}`;
   const targetBands = targetBandsForTrack();
   state.targetBands = targetBands;
   setLiveSpectrum(tracks[0]?.analysis?.bands ?? null, targetBands);
@@ -62,8 +57,6 @@ export async function processTracks() {
           analysis: t.analysis,
         })),
         targetBands,
-        preset: state.preset,
-        hasReference: !!state.reference,
         rap: RAP,
       },
       (event) => {
@@ -100,8 +93,8 @@ export async function processTracks() {
     requestAnimationFrame(drawSpectrum);
     const measured = entries.map((entry) => entry.processed);
     track('master_run', {
-      preset: state.preset,
-      source: state.reference ? 'reference' : 'preset',
+      preset: dsp.MASTER.id,
+      source: state.reference ? 'reference' : 'plane',
       tracks: count,
       batch: count > 1,
       data: {
@@ -117,7 +110,7 @@ export async function processTracks() {
         deviation_after: state.processed.correctionAfter.rmsBefore,
         shared_target: state.batch.sharedTarget,
         spread: state.batch.spread,
-        character,
+        character: dsp.MASTER.name,
         duration_ms: Math.round(performance.now() - startedAt),
       },
     });

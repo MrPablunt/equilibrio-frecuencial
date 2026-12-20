@@ -1,11 +1,11 @@
 // Curva nivel/dinámica de la cadena: qué LUFS, LRA, movimiento macro y pegada
-// entrega cada tope de reducción del limitador, por preset.
+// entrega cada tope de reducción del limitador, con el plano MASTER.
 // Uso: node scripts/dinamica_curva.mjs
 import * as dsp from '../js/dsp.js';
 const { dbToGain, scaleChannels, integratedLoudness, loudnessRange, kWeightChannel, generateRapDemo, analyze } = dsp;
 const { runMasterPipeline } = await import('../js/dsp/pipeline.js');
 const { RAP } = await import('../js/app/state.js');
-const { presetTargetBands } = await import('../js/dsp/presets.js');
+const { masterTargetBands } = await import('../js/dsp/plane.js');
 
 const fs = 44100;
 function stSpread(channels) {
@@ -57,18 +57,16 @@ const original = demo.channels;
 const orig = { lufs: +integratedLoudness(original, fs).toFixed(2), lra: +loudnessRange(original, fs).toFixed(2), st: stSpread(original), atk: attack(original) };
 console.log('ORIGINAL', JSON.stringify(orig));
 
-for (const preset of ['grave', 'clara', 'brillo']) {
-  console.log('==', preset);
-  for (const cap of [4, 5, 6, 7, 8, 10]) {
-    const track = { name: 'a.wav', sampleRate: fs, channels: original, analysis: analyze(original, fs) };
-    const out = runMasterPipeline(
-      { tracks: [track], targetBands: presetTargetBands(preset), preset, rap: { ...RAP, maxStableGrDb: cap }, hasReference: false },
-      () => {},
-    );
-    const p = out.entries[0].processed;
-    const ch = p.channels;
-    console.log('  tope', cap, '→', p.analysis.lufs.toFixed(2), 'LUFS | LRA', loudnessRange(ch, fs).toFixed(2),
-      '| st', stSpread(ch), '| ataque', attack(ch), '| GR', p.limiter.maxGrDb.toFixed(1),
-      '| TP', p.analysis.truePeak.toFixed(2), '| subio', (p.analysis.lufs - orig.lufs).toFixed(2));
-  }
+console.log('== MASTER');
+for (const cap of [4, 5, 6, 7, 8, 10]) {
+  const track = { name: 'a.wav', sampleRate: fs, channels: original, analysis: analyze(original, fs) };
+  const out = runMasterPipeline(
+    { tracks: [track], targetBands: masterTargetBands(), rap: { ...RAP, maxStableGrDb: cap } },
+    () => {},
+  );
+  const p = out.entries[0].processed;
+  const ch = p.channels;
+  console.log('  tope', cap, '→', p.analysis.lufs.toFixed(2), 'LUFS | LRA', loudnessRange(ch, fs).toFixed(2),
+    '| st', stSpread(ch), '| ataque', attack(ch), '| GR', p.limiter.maxGrDb.toFixed(1),
+    '| TP', p.analysis.truePeak.toFixed(2), '| subio', (p.analysis.lufs - orig.lufs).toFixed(2));
 }

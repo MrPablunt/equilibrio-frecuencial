@@ -18,9 +18,6 @@ export const STAGE_LABELS = {
   mud: ['Barro', 'Campana 300 Hz'],
   presence: ['Presencia', 'Campana 3 kHz'],
   air: ['Aire', 'Shelf 10 kHz'],
-  charLow: ['Cuerpo', 'Shelf 80 Hz'],
-  charMid: ['Claridad', 'Campana 3 kHz'],
-  charHigh: ['Brillo', 'Shelf 10 kHz'],
   harsh: ['Aspereza', 'Campana aguda'],
 };
 
@@ -33,8 +30,6 @@ export const state = {
   batch: null,
   selected: 0,
   targetBands: null,
-  targetSource: 'preset',
-  preset: null,
   plan: null,
   source: null,
   gainNode: null,

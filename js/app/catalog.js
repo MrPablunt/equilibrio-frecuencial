@@ -1,3 +1,4 @@
+import { MASTER } from '../dsp/plane.js';
 import { $, fmtNum } from './format.js';
 import { state } from './state.js';
 import { AB_SECONDS, captureAb } from './abclip.js';
@@ -257,7 +258,7 @@ let asking = false;
 let pending = null;
 
 const JOIN_TEXT = 'La sala de escucha es pública: la ve cualquiera que entre a la app, en cualquier país. '
-  + 'Ahí quedan tu nombre de artista, el título de la canción, el preset, las medidas del master, tus enlaces '
+  + 'Ahí quedan tu nombre de artista, el título de la canción, el plano MASTER, las medidas del master, tus enlaces '
   + 'de Spotify y YouTube, y un fragmento de ' + AB_SECONDS + ' segundos del original y del master para que la '
   + 'gente escuche el antes y el después. La canción completa nunca sale de tu equipo. '
   + 'Puedes salirte cuando quieras y se borra lo tuyo. ¿Quieres pertenecer?';
@@ -296,8 +297,8 @@ function currentEntry() {
     key: trackSignature({ title, stats }),
     title,
     artist: profile.artist || null,
-    preset: state.preset ?? null,
-    tone: state.reference ? 'Referencia' : (TONE_NAMES[state.preset] ?? '—'),
+    preset: MASTER.id,
+    tone: state.reference ? 'Referencia' : MASTER.name,
     links: profile.links,
     stats,
   };
@@ -331,13 +332,15 @@ function linkNode(kind, href) {
 
 /* ---------- Reproductor A/B del catalogo ---------- */
 
-const PRESET_NAMES = ['Grave', 'Clara', 'Brillo'];
+// Los tres caracteres se quitaron del motor; siguen aquí para leer las fichas
+// publicadas antes del cambio.
+const LEGACY_TONES = ['Grave', 'Clara', 'Brillo'];
 
-// El preset es la firma del master: en la sala de escucha se lee sin tener que adivinar.
-function presetLabel(entry) {
+// El plano es la firma del master: en la sala de escucha se lee sin tener que adivinar.
+function toneLabel(entry) {
   const name = entry.tone || TONE_NAMES[entry.preset] || '';
   if (!name) return '';
-  return PRESET_NAMES.includes(name) ? `Preset ${name}` : name;
+  return LEGACY_TONES.includes(name) ? `Preset ${name}` : name;
 }
 
 function mediaUrl(id, side) {
@@ -543,7 +546,7 @@ function rowNode(entry, opts = {}) {
   }
   const tone = document.createElement('span');
   tone.className = 'catalog-tone';
-  tone.textContent = presetLabel(entry);
+  tone.textContent = toneLabel(entry);
   card.append(tone);
   if (!opts.local && hasAb(entry)) card.append(abBlock(entry));
   const links = document.createElement('span');
@@ -970,7 +973,7 @@ function paintNudge(titles) {
     const which = titles.length > 1 ? `tu lista de ${titles.length} pistas` : `«${titles[0] ?? 'tu master'}»`;
     body.textContent = endpoint()
       ? 'Master terminado. Agrega ' + which + ' a la sala de escucha de The Blunt Tapes con tu nombre de artista, '
-        + 'el preset y tus enlaces de Spotify y YouTube: cada ficha lleva ' + AB_SECONDS
+        + 'el plano y tus enlaces de Spotify y YouTube: cada ficha lleva ' + AB_SECONDS
         + ' s del original y del master para que se escuche el antes y el después, y la canción completa nunca sale de tu equipo.'
       : 'Master terminado. Guarda ' + which + ' en tu catálogo con tu nombre de artista y tus enlaces de Spotify '
         + 'y YouTube. La lista se queda en este equipo: nada de tu audio sale del navegador.';
@@ -1044,7 +1047,7 @@ function syncToggle() {
       : entry && !inside && needsConsent
         ? 'La sala es pública y global: al publicar te preguntará si quieres pertenecer.'
         : entry && !inside
-          ? `Se publican el preset, las medidas y un fragmento de ${AB_SECONDS} s del original y del master. La canción completa no sale de tu equipo.`
+          ? `Se publican el plano, las medidas y un fragmento de ${AB_SECONDS} s del original y del master. La canción completa no sale de tu equipo.`
           : '';
 }
 
@@ -1110,8 +1113,8 @@ function labelSections() {
   if (from) from.textContent = shared ? 'The Blunt Tapes · Sala de escucha' : 'The Blunt Tapes · Catálogo de este equipo';
   if (lead) {
     lead.textContent = shared
-      ? `Canciones que la gente deja aquí: cada una trae su fragmento A/B de ${AB_SECONDS} s, el preset que se usó y las medidas reales. Solo aparece quien lo aceptó.`
-      : 'Las canciones que masterizaste en este equipo, con su preset y sus medidas. Nada sale de tu navegador.';
+      ? `Canciones que la gente deja aquí: cada una trae su fragmento A/B de ${AB_SECONDS} s, el plano que se usó y las medidas reales. Solo aparece quien lo aceptó.`
+      : 'Las canciones que masterizaste en este equipo, con su plano y sus medidas. Nada sale de tu navegador.';
   }
 }
 
